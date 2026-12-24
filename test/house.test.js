@@ -14,8 +14,9 @@ const PLAN = { // straight from the brief
 };
 const ways = R => [...Object.values(R.exits).filter(Boolean), ...R.doors.map(d => d.to)];
 for (const id in PLAN) check(ways(HOUSE[id]).sort().join() === PLAN[id].sort().join(), `${id} connects to ${PLAN[id]}`);
-// Left to right: entrance hall, hallway, living room, balcony.
-const ROW = ['entrance', 'hallway', 'living', 'balcony'];
+// Left to right: entrance hall, hallway, living room. The balcony is through a door at the living room's right end.
+const ROW = ['entrance', 'hallway', 'living'];
+for (const [id, to] of [['living', 'balcony'], ['balcony', 'living']]) check(HOUSE[id].doors[0]?.to === to && HOUSE[id].doors[0].x > HOUSE[id].w * 0.85, `${id} has its sliding door on the right`);
 ROW.forEach((id, i) => check(HOUSE[id].exits.left === ROW[i - 1] && HOUSE[id].exits.right === ROW[i + 1], `${id} is in its place in the row`));
 check(HOUSE.living.w > HOUSE.balcony.w && HOUSE.balcony.w > HOUSE.hallway.w && HOUSE.entrance.w < HOUSE.hallway.w, 'relative sizes');
 check(START.room === 'kitchen' && !failed, '= the plan matches the brief');

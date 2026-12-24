@@ -60,12 +60,40 @@ function doorway(c, x, to) { // an open side passage: you can see the next room'
 }
 function hallDoor(c, d, name, wall) {
   const w = DOOR_W * T, h = DOOR_H * T, x = d.x - w / 2, white = wall !== 'toilet';
+  if (d.look === 'sliding') { slidingDoor(c, d, h); return nameplate(c, d, h, name); }
   box(c, x - 9, -h - 9, w + 18, h + 9, 3, white ? '#f7f5ef' : '#e8efe9'); rect(c, x, -h, w, h, '#c79a63');
   rect(c, x, -h, w, h, 'rgba(255,240,215,.12)'); c.strokeStyle = '#a27743'; c.lineWidth = 3;
   c.strokeRect(x + 16, -h + 18, w - 32, h * 0.42); c.strokeRect(x + 16, -h * 0.47, w - 32, h * 0.4);
   disc(c, x + w - 13, -h * 0.47 + 4, 5, '#d9d4c8'); rect(c, x + w - 27, -h * 0.47 + 2, 15, 4, '#d9d4c8');
+  nameplate(c, d, h, name);
+}
+function nameplate(c, d, h, name) {
   c.font = '700 14px "Trebuchet MS", ui-rounded, sans-serif'; c.textAlign = 'center';
   const tw = c.measureText(name).width + 20; box(c, d.x - tw / 2, -h - 38, tw, 23, 5, '#fffaee'); c.fillStyle = '#3b2c22'; c.fillText(name, d.x, -h - 21);
+}
+
+// White-framed glass door with two panels; the left one slides behind the right.
+function slidingDoor(c, d, h) {
+  const w = 4.1 * T, x = d.x - w / 2, half = w / 2, out = d.to === 'balcony';
+  box(c, x - 9, -h - 9, w + 18, h + 9, 3, '#ffffff');
+  c.save(); c.beginPath(); c.rect(x, -h, w, h - 5); c.clip();
+  if (out) { // the view over the railing
+    rect(c, x, -h, w, h, '#b9d7e6'); rect(c, x + 8, -h * 0.62, 66, h, '#dc9f94'); rect(c, x + 92, -h * 0.74, 78, h, '#cf8d80');
+    for (const [a, b] of [[22, 0.54], [48, 0.54], [106, 0.65], [138, 0.65], [106, 0.5], [138, 0.5]]) rect(c, x + a, -h * b, 15, 22, '#f3e3da');
+    rect(c, x, -14, w, 14, '#c06a48'); for (let k = 6; k < w; k += 17) rect(c, x + k, -2.1 * T, 3, 2 * T, '#ffffff'); rect(c, x, -2.1 * T - 5, w, 6, '#ffffff');
+  } else { // the living room, seen from outside
+    rect(c, x, -h, w, h, '#cdbb92'); rect(c, x, -15, w, 15, '#e9e3d3'); rect(c, x + 22, -h * 0.78, 48, 36, '#7b5a3c'); rect(c, x + 27, -h * 0.78 + 5, 38, 26, '#f5ecd8');
+    rect(c, x + 134, -h * 0.7, 9, h, '#b99b6c'); for (const [a, b] of [[104, 0.7], [128, 0.47], [104, 0.25]]) box(c, x + a, -h * b, 58, 10, 4, '#958d84');
+  }
+  c.restore();
+  const panel = px => {
+    rect(c, px + 7, -h + 7, half - 12, h - 20, 'rgba(214,236,240,.30)');
+    poly(c, 'rgba(255,255,255,.34)', px + 26, -h + 8, px + 52, -h + 8, px + 24, -14, px + 8, -14, px + 8, -h * 0.4);
+    c.strokeStyle = '#d3d8d8'; c.lineWidth = 11; c.strokeRect(px + 5, -h + 5, half - 8, h - 14); c.strokeStyle = '#ffffff'; c.lineWidth = 8; c.strokeRect(px + 5, -h + 5, half - 8, h - 14);
+  };
+  panel(x + d.slide * (half - 12)); panel(x + half - 1);
+  box(c, x + half + 2, -h * 0.5, 5, 38, 2, '#9aa3a7');
+  rect(c, x - 9, -6, w + 18, 6, '#e3e6e5');
 }
 
 export function drawRoom(c, R, HOUSE) {

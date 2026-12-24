@@ -1,17 +1,19 @@
 // The house: one connected map. Units are tiles; `h` is height above the floor.
 //
-//   entrance hall <-> hallway <-> living room <-> balcony
+//   entrance hall <-> hallway <-> living room
+//                       |               |  sliding door: balcony
 //                       |  doors: toilet, bureau, bedroom, kitchen
 import { T } from './levels.js';
 
 export const CEILING = 8.7, DOOR_H = 5.6, DOOR_W = 2.8;
 export const START = { room: 'kitchen', x: 22 };
 
-// exits: walk off that side of the room. doors: press up in front of them.
+// exits: walk off that side of the room.
+// doors: press up in front of them. `turn` is the way you face when you come through.
 function room(id, name, width, { left, right, doors = [] }, furnish) {
   const R = {
     id, name, w: width * T, length: width * T, start: 1, killH: -4,
-    exits: { left, right }, doors: doors.map(([to, x]) => ({ to, x: x * T })),
+    exits: { left, right }, doors: doors.map(([to, x, o]) => ({ to, x: x * T, slide: 0, ...o })),
     solids: [], decor: [], front: [], ents: [], treats: [], cans: [], pits: [], hints: [],
   };
   const add = (style, x, w, top, height, solid) => R.solids.push({ style, x: x * T, y: -top * T, w: w * T, h: height * T, solid, legs: 0 });
@@ -52,7 +54,7 @@ export const HOUSE = Object.fromEntries([
     b.put('ceilingLamp', 5.7, CEILING);
   }),
 
-  room('living', 'Living room', 40, { left: 'hallway', right: 'balcony' }, b => {
+  room('living', 'Living room', 40, { left: 'hallway', doors: [['balcony', 37.3, { look: 'sliding', turn: -1 }]] }, b => {
     b.put('radiator', 0.4);
     b.piece('bookcase', 2.4, 2.4, 4.4);
     b.put('stool', 5.1, 0, { tall: 86 }); b.ledge(5.1, 1.8, 1.8);
@@ -66,15 +68,15 @@ export const HOUSE = Object.fromEntries([
     b.put('plant', 29.4);
     b.put('post', 33, 0, { h: 6 * T });
     [6, 4.5, 3, 1.5].forEach((h, i) => b.ledge(32.8 - (i % 2), 2, h, 'carpet'));
-    b.put('window', 35.6, 5);
   }),
 
-  room('balcony', 'Balcony', 30, { left: 'living' }, b => {
-    b.put('wallLamp', 3, 5); b.put('plant', 5.8);
-    b.put('shutters', 9.9, 5.9);
-    b.put('bench', 8.4, 0, { w: 5.4 }); b.ledge(8.4, 5.4, 1.4);
-    b.put('clothes', 16.4, CEILING, { w: 9 }); b.ledge(16.4, 9, 4.7);
-    b.put('acUnit', 26.4); b.ledge(26.4, 2.8, 2.1);
+  // Runs right to left from the sliding door.
+  room('balcony', 'Balcony', 30, { doors: [['living', 27.3, { look: 'sliding', turn: -1 }]] }, b => {
+    b.put('acUnit', 0.8); b.ledge(0.8, 2.8, 2.1);
+    b.put('clothes', 4.6, CEILING, { w: 9 }); b.ledge(4.6, 9, 4.7);
+    b.put('shutters', 17.6, 5.9);
+    b.put('bench', 16.2, 0, { w: 5.4 }); b.ledge(16.2, 5.4, 1.4);
+    b.put('plant', 22.7); b.put('wallLamp', 24, 5.4);
     b.front('railing', 0, 0, { w: 30 });
   }),
 
@@ -141,5 +143,6 @@ export function wayOut(R, p, up) {
 export function arrival(R, from, width) {
   if (R.exits.left === from) return { x: 0.5 * T, face: 1 };
   if (R.exits.right === from) return { x: R.w - 0.5 * T - width, face: -1 };
-  return { x: R.doors.find(d => d.to === from).x - width / 2 };
+  const door = R.doors.find(d => d.to === from);
+  return { x: door.x - width / 2, turn: door.turn };
 }

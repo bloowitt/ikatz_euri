@@ -16,8 +16,9 @@ A side-scrolling platformer starring two cats, set in one connected house. No de
 | P / M | pause / sound |
 | V | switch between pixel and smooth cats |
 
-    entrance hall <-> hallway <-> living room <-> balcony
-                        |
+    entrance hall <-> hallway <-> living room
+                        |              |
+                        |              sliding door: balcony
               doors: toilet, bureau, bedroom, kitchen (you start here)
 
 Ikatz pounces further and holds what he catches for 5 seconds. Euri can't hold on, but jumps 1.5 times

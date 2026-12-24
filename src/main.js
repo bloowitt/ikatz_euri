@@ -91,7 +91,7 @@ const FADE = 0.16;
 function enter(id, at, who) {
   const was = game?.p;
   game = newGame(HOUSE[id], { x: at.x, y: 0 }, who);
-  game.p.face = at.face ?? was?.face ?? 1;
+  game.p.face = at.face ?? at.turn ?? was?.face ?? 1;
   if (was && at.face) game.p.vx = was.vx; // keep walking through side passages
   bits = []; resetTrail(); cam = camTarget();
 }
@@ -156,6 +156,7 @@ function tick() {
   dark = Math.max(0, dark - DT / 0.22);
   const door = doorHere(game.L, game.p);
   $('up').hidden = !door;
+  for (const d of game.L.doors) d.slide += ((d === door ? 1 : 0) - d.slide) * 0.12; // sliding doors open as you come close
   const up = pressed.up && door, jump = pressed.jump || (pressed.up && !door);
   const mate = anims[other(game.p.cat)];
   const canTrade = !hop && Math.abs(mate.x - feet(game.p).x) < 700 && firm(mate.x, mate.y);
