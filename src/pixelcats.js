@@ -1,13 +1,13 @@
 // Pixel-art cats in the style of late 2D sprites: fine pixels, rounded forms, lit from above,
 // shaded with short colour ramps and a light dither. Same interface as cats.js.
 // Each frame is modelled from tubes and balls, painted once onto a small canvas, then cached.
-const PX = 1.4;                 // one sprite pixel, in game units
+export const PX = 1.4;                 // one sprite pixel, in game units
 const U = PX / 1.12;            // one sprite pixel, in cat units (the cats are drawn at 1.12)
 const GW = 108, GH = 76, OX = 54, OY = 66;
 const RUN = 12, WAG = 8, TAU = Math.PI * 2;
 
 // Ramps run dark to light. The first tone doubles as the outline.
-const ramp = s => s.split(' ').map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+export const ramp = s => s.split(' ').map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
 const RAMPS = {
   ikatz: {
     base: ramp('#050508 #0c0c11 #14141b #1e1e28 #2d2d3b #50506a'),
@@ -27,18 +27,20 @@ const RAMPS = {
 };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const LX = 0.22, LY = -0.8, LZ = 0.56;
-const lit = (nx, ny, nz) => 0.36 + 0.56 * (nx * LX + ny * LY + nz * LZ);
+export const lit = (nx, ny, nz) => 0.36 + 0.56 * (nx * LX + ny * LY + nz * LZ);
 const near = (x, y, x0, y0, x1, y1) => { // distance from a point to a line segment
   const dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)));
   return Math.hypot(x - x0 - dx * t, y - y0 - dy * t);
 };
 
-class Painter {
-  constructor(who) {
+export class Painter {
+  constructor(who, size = { GW, GH, OX, OY, U }, ramps = RAMPS[who]) {
+    Object.assign(this, size); this.ramps = ramps;
+    const cells = size.GW * size.GH;
     this.who = who; this.tabby = who === 'euri'; this.part = 0;
-    this.mat = new Array(GW * GH).fill(null);
-    this.light = new Float32Array(GW * GH);
-    this.id = new Uint8Array(GW * GH);
+    this.mat = new Array(cells).fill(null);
+    this.light = new Float32Array(cells);
+    this.id = new Uint8Array(cells);
     this.rot = 0;
   }
   // Tilt the whole pose about the cat's middle.
@@ -47,6 +49,7 @@ class Painter {
     return [x * c - v * s, x * s + v * c - 26];
   }
   each(x0, y0, x1, y1, fn) {
+    const { GW, GH, OX, OY, U } = this;
     for (let j = Math.max(1, Math.floor(y0 / U) + OY); j <= Math.min(GH - 2, Math.ceil(y1 / U) + OY); j++)
       for (let i = Math.max(1, Math.floor(x0 / U) + OX); i <= Math.min(GW - 2, Math.ceil(x1 / U) + OX); i++) fn((i - OX) * U, (j - OY) * U, j * GW + i);
   }
@@ -153,8 +156,9 @@ class Painter {
   }
 
   finish() {
+    const { GW, GH } = this;
     const cv = document.createElement('canvas'); cv.width = GW; cv.height = GH;
-    const c = cv.getContext('2d'), img = c.createImageData(GW, GH), R = RAMPS[this.who];
+    const c = cv.getContext('2d'), img = c.createImageData(GW, GH), R = this.ramps;
     const FIXED = { ink: [12, 9, 14], glint: [255, 255, 255], mouth: [140, 46, 56] };
     for (let k = GW; k < GW * GH - GW; k++) {
       const mat = this.mat[k];

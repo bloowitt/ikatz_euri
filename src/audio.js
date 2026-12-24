@@ -37,6 +37,7 @@ export function play(type, cat) {
   switch (type) {
     case 'jump': return tone(300, 560, 0.13, 'triangle', 0.16);
     case 'door': noise(0.07, 700, 0.25); return tone(150, 95, 0.16, 'triangle', 0.2);
+    case 'slam': noise(0.18, 420, 0.6); return tone(110, 55, 0.22, 'triangle', 0.3);
     case 'drop': return tone(430, 230, 0.14, 'triangle', 0.1);
     case 'land': return noise(0.06, 300, 0.12);
     case 'pounce': return noise(0.22, 1300, 0.3);

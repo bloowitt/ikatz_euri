@@ -1,11 +1,11 @@
 import { T } from './levels.js';
-import { HOUSE, START, DOOR_H, doorHere, wayOut, arrival } from './house.js';
-import { INTRO, Scene } from './story.js';
+import { HOUSE, START, CARRIER, DOOR_H, doorHere, wayOut, arrival } from './house.js';
+import { INTRO, MEET, Scene, hitsCarrier } from './story.js';
 import { newGame, step, DT, CATS } from './sim.js';
 import * as smoothCats from './cats.js';
 import * as pixelCats from './pixelcats.js';
 import * as art from './scenery.js';
-import { drawRoom, drawFront, setClock } from './rooms.js';
+import { drawRoom, drawFront, drawCarrier, setClock } from './rooms.js';
 import { play, unlock, toggleMute } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -83,17 +83,37 @@ function resume() { mode = 'play'; clearInput(); show(null); }
 // ---------- the story ----------
 let scene = null;            // the scene being acted out, in mode 'scene'
 let euri = false;            // has Euri been found? Until then Ikatz is on his own
+let opened = false;          // is the carrier open?
+let callT = 0, rattle = 0;   // seconds to Euri's next meow, and how long the carrier still shakes
 let hintT = 0;               // seconds left on the key reminder
 
 function begin() { // Kitchen, fade from black.
-  passage = null; clearInput(); euri = false; hintT = 0;
+  passage = null; clearInput(); euri = opened = false; hintT = 0; kitchenDoor.shut = false;
   enter(START.room, { x: START.x * T, face: 1 }, 'ikatz');
   dark = 1; lift = 1.8; act(INTRO);
 }
 function act(steps) { scene = new Scene(steps); mode = 'scene'; clearInput(); show(null); }
 function curtain() { scene = null; mode = 'play'; clearInput(); hintT = 14; show(null); }
-function joinEuri() { // for the scene where they meet
-  euri = true; resetTrail(); show(null);
+function openCarrier() {
+  const p = game.p; opened = true;
+  Object.assign(p, { pounce: 0, vx: -p.face * 150, vy: -220 }); // he bounces off
+  burst(CARRIER.x + CARRIER.w / 2, CARRIER.y + CARRIER.h / 2, 14, ['#e8ebec', '#ffd66b', '#c23b32'], { v: 220, up: 110 });
+  play('knock'); if (!calm) shake = 6;
+  act(MEET);
+}
+function letOut() { // Euri hops down and joins his brother
+  const x = CARRIER.x + CARRIER.w / 2, y = CARRIER.y + CARRIER.h, f = feet(game.p);
+  euri = opened = true; trail = [{ ...f, air: false }]; hop = { t: 0, vy: 0 };
+  Object.assign(anims.euri, fresh(), { x, y, face: Math.sign(f.x - x) || 1, drop: 0 });
+  game.p.face = Math.sign(x - f.x) || 1;
+  meowT.euri = 0.5; play('meow', 'euri');
+}
+const kitchenDoor = HOUSE.hallway.doors.find(d => d.to === 'kitchen');
+function shutKitchen() { kitchenDoor.shut = true; play('slam'); if (!calm) shake = 5; }
+function callOut() { // shut in, he meows and rattles the door
+  rattle -= DT;
+  if (game.L.id !== CARRIER.room || (callT -= DT) > 0) return;
+  callT = 3.6; rattle = 0.5; meowT.euri = 0.5; play('meow', 'euri');
 }
 $('skip').onclick = () => { scene?.skip(); $('skip').blur(); };
 $('resume').onclick = resume;
@@ -106,7 +126,7 @@ function enter(id, at, who) {
   game = newGame(HOUSE[id], { x: at.x, y: 0 }, who);
   game.p.face = at.face ?? at.turn ?? was?.face ?? 1;
   if (was && at.face) game.p.vx = was.vx; // keep walking through side passages
-  bits = []; resetTrail(); cam = camTarget();
+  bits = []; resetTrail(); cam = camTarget(); callT = 0.7; rattle = 0;
 }
 function travel(to, door) {
   passage = { to, from: game.L.id, t: 0 }; mode = 'door';
@@ -172,6 +192,8 @@ function tick() {
   $('up').hidden = !door;
   for (const d of game.L.doors) d.slide += ((d === door ? 1 : 0) - d.slide) * 0.12; // sliding doors open as you come close
   const up = pressed.up && door, jump = pressed.jump || (pressed.up && !door);
+  if (up && door.shut) { door.knock = 0.35; play('knock'); }
+  if (door?.knock > 0) door.knock -= DT;
   const mate = anims[other(game.p.cat)];
   const canTrade = euri && !hop && Math.abs(mate.x - feet(game.p).x) < 700 && firm(mate.x, mate.y);
   const lead = { ...feet(game.p), air: !game.p.grounded };
@@ -186,6 +208,8 @@ function tick() {
     if (e.type === 'swap') { poof = 0.25; meowT[game.p.cat] = 0.4; hop = null; if (canTrade) trail = [lead]; }
     react(e);
   }
+  if (!opened) { if (hitsCarrier(game.L.id, game.p)) openCarrier(); else callOut(); }
+  for (const cue of scene?.cues.splice(0) ?? []) if (cue === 'euri') letOut(); else shutKitchen();
   if (scene?.done) curtain();
   const to = wayOut(game.L, game.p, up);
   if (to) return travel(to, up);
@@ -272,6 +296,10 @@ function drawWorld() {
   c.fillStyle = '#2b2420'; c.fillRect(0, 0, W, H);
   c.save(); c.translate(-cam.x + (shake > 0.3 ? Math.sin(clock * 90) * shake : 0), -cam.y);
   drawRoom(c, L, HOUSE);
+  if (L.id === CARRIER.room) drawCarrier(c, CARRIER, opened, rattle > 0 && !calm ? Math.sin(clock * 45) : 0, (x, y) => {
+    if (euri) return;
+    c.save(); c.translate(x - 4, y); c.scale(0.92, 0.92); drawCat(c, 'euri', { pose: 'sit', face: 1, t: clock, blink: clock % 3.7 < 0.13, meow: meowT.euri > 0 }); c.restore();
+  });
   for (const e of game.ents) if (!e.held) { art.entity(c, e, t); if (e.on && e.daze > 0) art.stars(c, e, clock); }
 
   for (const who of euri ? [other(p.cat), p.cat] : [p.cat]) {
@@ -300,7 +328,8 @@ function drawWorld() {
   }
   if (scene) { drawScene(p); c.restore(); return; }
   const mid = p.x + p.w / 2, door = doorHere(L, p);
-  if (door) sign(`↑ ${HOUSE[door.to].name}`, door.x, Math.min(p.y - 44, -DOOR_H * T * 0.42));
+  if (door) sign(door.shut ? 'Closed' : `↑ ${HOUSE[door.to].name}`, door.x, Math.min(p.y - 44, -DOOR_H * T * 0.42));
+  if (!opened && L.id === CARRIER.room && Math.abs(mid - CARRIER.x - CARRIER.w / 2) < 3 * T) sign(matchMedia('(pointer: coarse)').matches ? 'Jump, then Pounce!' : 'Jump, then X to pounce!', CARRIER.x + CARRIER.w / 2, CARRIER.y - 26);
   if (L.exits.left && mid < 3 * T) sign(`← ${HOUSE[L.exits.left].name}`, 1.4 * T, -3.4 * T);
   if (L.exits.right && mid > L.w - 3 * T) sign(`${HOUSE[L.exits.right].name} →`, L.w - 1.4 * T, -3.4 * T);
   c.restore();
@@ -309,7 +338,7 @@ function drawScene(p) { // marks and thoughts over the cat's head
   const x = p.x + p.w / 2, y = p.y - 26, s = scene.step, t = scene.t, pop = Math.min(1, t / 0.15);
   if (s?.emote) {
     c.save(); c.translate(x + 14, y - 8); c.scale(pop, pop); art.disc(c, 0, -14, 19, '#fffaee');
-    c.fillStyle = s.emote === '!' ? '#c23b32' : INK; c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.fillText(s.emote, 0, s.emote === '!' ? -5 : -10); c.restore();
+    c.fillStyle = s.emote === '…' ? INK : '#c23b32'; c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.fillText(s.emote, 0, s.emote === '…' ? -10 : -5); c.restore();
   }
   if (!s?.think) return;
   c.font = `700 19px ${FONT}`;
@@ -349,6 +378,6 @@ requestAnimationFrame(frame);
 
 // For automated checks from the console: __game.state(), __game.go('toilet', tileX, height)
 window.__game = {
-  state: () => game, mode: () => mode, scene: () => scene, anims, begin, joinEuri,
+  state: () => game, mode: () => mode, scene: () => scene, anims, begin, joinEuri: letOut,
   go(id, x, h = 0) { enter(id, { x: x * T, face: 1 }, game.p.cat); dark = 0; game.p.y = -h * T - game.p.h; resetTrail(); cam = camTarget(); },
 };

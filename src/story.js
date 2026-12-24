@@ -1,8 +1,10 @@
 // The script. A scene is a list of steps; each one steers the cat with the same inputs a player has,
 // so scenes obey the real physics. Positions are in tiles.
 //   wait: seconds            walk: to this x             jump: straight up, or with dir -1 / 1
+//   cue: something main.js must do
 //   face: -1 / 1             emote: a mark over the head think: a thought, until a key or time passes
 import { T } from './levels.js';
+import { CARRIER } from './house.js';
 
 export const INTRO = [
   { wait: 1.7 },
@@ -18,20 +20,33 @@ export const INTRO = [
   { wait: 0.3 },
 ];
 
+// Ikatz has knocked the carrier open.
+export const MEET = [
+  { wait: 0.7 },
+  { cue: 'euri' }, { wait: 0.8 }, // Euri hops out
+  { emote: '♥', wait: 1.3 },
+  { cue: 'slam' }, { emote: '!', wait: 1 }, // somewhere in the house, the kitchen door shuts
+];
+
+// The carrier opens when Ikatz pounces into it, so from the floor he has to jump first.
+export const hitsCarrier = (room, p) => room === CARRIER.room && p.pounce > 0 &&
+  p.x + p.w > CARRIER.x && p.x < CARRIER.x + CARRIER.w && p.y + p.h > CARRIER.y && p.y + p.h < CARRIER.y + CARRIER.h + 2;
+
 export class Scene {
-  constructor(steps) { this.steps = steps; this.i = 0; this.t = 0; }
+  constructor(steps) { this.cues = []; this.steps = steps; this.i = 0; this.t = 0; }
   get step() { return this.steps[this.i]; }
   get done() { return this.i >= this.steps.length; }
   get thought() { return this.step?.think; }
   next() { this.i++; this.t = 0; }
   hurry() { if (this.thought && this.t > 0.25) this.next(); } // the player has read it
-  skip() { this.i = this.steps.length; }
+  skip() { for (const s of this.steps.slice(this.i)) if (s.cue) this.cues.push(s.cue); this.i = this.steps.length; } // cues still happen
 
   // The inputs for this tick.
   drive(game) {
     const { p } = game, s = this.step, first = this.t === 0, mid = p.x + p.w / 2;
     if (!s) return {};
     this.t += 1 / 60;
+    if (s.cue) { this.cues.push(s.cue); this.next(); return {}; }
     if (s.face) { p.face = s.face; this.next(); return {}; }
     if (s.walk !== undefined) {
       const gap = s.walk * T - mid;

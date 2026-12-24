@@ -26,6 +26,7 @@ as high. The numbers are in `CATS` in `src/sim.js`.
 
 - `src/house.js`: the map: rooms, connections, and where the furniture is. Start here to change a room.
 - `src/story.js`: the script: scenes as lists of steps, with what the cats think.
+- `src/pixelcook.js`: the man at the stove, painted the same way as the pixel cats.
 - `src/rooms.js`: how walls, floors and furniture look.
 - `src/sim.js`: movement and rules, independent of the browser.
 - `src/pixelcats.js`: the pixel-art cats (colours are the `RAMPS` at the top). `src/cats.js`: the smooth ones.

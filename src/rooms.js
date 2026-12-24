@@ -2,6 +2,7 @@
 import { T } from './levels.js';
 import { CEILING, DOOR_H, DOOR_W } from './house.js';
 import * as art from './scenery.js';
+import { drawCook } from './pixelcook.js';
 
 const { box, disc } = art, TOP = -CEILING * T;
 const rnd = n => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
@@ -61,10 +62,21 @@ function doorway(c, x, to) { // an open side passage: you can see the next room'
 function hallDoor(c, d, name, wall) {
   const w = DOOR_W * T, h = DOOR_H * T, x = d.x - w / 2, white = wall !== 'toilet';
   if (d.look === 'sliding') { slidingDoor(c, d, h); return nameplate(c, d, h, name); }
-  box(c, x - 9, -h - 9, w + 18, h + 9, 3, white ? '#f7f5ef' : '#e8efe9'); rect(c, x, -h, w, h, '#c79a63');
+  box(c, x - 9, -h - 9, w + 18, h + 9, 3, white ? '#f7f5ef' : '#e8efe9');
+  if (!d.shut) { // ajar: the leaf swings into the room, which shows through the gap
+    const k = w * 0.5, L = x + k;
+    rect(c, x, -h, w, h, WALL[d.to]); rect(c, x, -h, w, h, 'rgba(60,45,35,.22)'); rect(c, x, -15, w, 15, '#b98a68'); rect(c, x, -21, w, 6, '#efeadd');
+    poly(c, '#b98c57', x, -h, L, -h + 17, L, -11, x, 0); rect(c, L, -h + 17, 5, h - 28, '#8f6838');
+    c.strokeStyle = '#94693a'; c.lineWidth = 3;
+    for (const [a, b] of [[0.05, 0.47], [0.54, 0.95]]) { const y = (f, u) => -h + 17 * u + f * (h - 28 * u); c.beginPath(); c.moveTo(x + 11, y(a, 0.15)); c.lineTo(L - 10, y(a, 0.87)); c.lineTo(L - 10, y(b, 0.87)); c.lineTo(x + 11, y(b, 0.15)); c.closePath(); c.stroke(); }
+    disc(c, L - 5, -h * 0.47, 4.5, '#d9d4c8');
+    return nameplate(c, d, h, name);
+  }
+  c.save(); if (d.knock > 0) c.translate(Math.sin(d.knock * 70) * 2, 0);
+  rect(c, x, -h, w, h, '#c79a63');
   rect(c, x, -h, w, h, 'rgba(255,240,215,.12)'); c.strokeStyle = '#a27743'; c.lineWidth = 3;
   c.strokeRect(x + 16, -h + 18, w - 32, h * 0.42); c.strokeRect(x + 16, -h * 0.47, w - 32, h * 0.4);
-  disc(c, x + w - 13, -h * 0.47 + 4, 5, '#d9d4c8'); rect(c, x + w - 27, -h * 0.47 + 2, 15, 4, '#d9d4c8');
+  disc(c, x + w - 13, -h * 0.47 + 4, 5, '#d9d4c8'); rect(c, x + w - 27, -h * 0.47 + 2, 15, 4, '#d9d4c8'); c.restore();
   nameplate(c, d, h, name);
 }
 function nameplate(c, d, h, name) {
@@ -121,6 +133,25 @@ export function drawRoom(c, R, HOUSE) {
   for (const s of R.solids) if (s.style !== 'shell') art.solid(c, s, 'living');
   for (const d of R.decor) if (!BEHIND.has(d.type)) piece(c, d);
 }
+// The cat carrier. inside() draws whoever is in it, behind the bars; shake rattles it.
+export function drawCarrier(c, { x, y, w, h }, open, shake, inside) {
+  c.save(); c.translate(x + w / 2, y + h); c.rotate(shake * 0.03); c.translate(-w / 2, -h);
+  c.strokeStyle = '#4c5a63'; c.lineWidth = 6; c.beginPath(); c.moveTo(42, 4); c.quadraticCurveTo(44, -9, 52, -9); c.lineTo(68, -9); c.quadraticCurveTo(76, -9, 78, 4); c.stroke();
+  box(c, 0, 0, w, h, 16, '#d9d4c8'); box(c, 0, 0, w, h * 0.5, 14, '#4f8f9c'); rect(c, 0, h * 0.5 - 4, w, 6, '#3b7480'); box(c, 10, 3, w - 20, 5, 3, '#76b0bb');
+  for (const k of [8, w - 14]) rect(c, k, h * 0.5 - 9, 6, 16, '#f0ece0'); // clips
+  box(c, 19, 10, w - 38, h - 17, 10, '#2c2f36'); box(c, 23, h - 18, w - 46, 9, 4, '#b5664e'); // blanket
+  c.save(); c.beginPath(); c.roundRect(19, 10, w - 38, h - 17, 10); c.clip(); inside(w / 2, h - 11); c.restore();
+  c.strokeStyle = '#e8ebec'; c.lineWidth = 2.4; c.beginPath();
+  if (open) { // the door hangs open on the left
+    c.moveTo(19, 12); c.lineTo(-8, 5); c.lineTo(-8, h + 1); c.lineTo(19, h - 9); c.closePath();
+    for (const k of [0.33, 0.66]) { c.moveTo(19 - 27 * k, 12 - 7 * k); c.lineTo(19 - 27 * k, h - 9 + 10 * k); } c.moveTo(19, h / 2); c.lineTo(-8, h / 2 + 2);
+  } else {
+    for (let k = 29; k < w - 20; k += 10.4) { c.moveTo(k, 11); c.lineTo(k, h - 8); }
+    for (const k of [0.36, 0.66]) { c.moveTo(20, h * k); c.lineTo(w - 20, h * k); }
+  }
+  c.stroke(); if (!open) { c.strokeStyle = '#aab1b5'; c.lineWidth = 3; c.beginPath(); c.roundRect(19, 10, w - 38, h - 17, 10); c.stroke(); box(c, w - 27, h * 0.5 - 7, 9, 14, 3, '#c23b32'); }
+  c.restore();
+}
 export function drawFront(c, R) { for (const d of R.front) piece(c, d); }
 const BEHIND = new Set(['window', 'post', 'sofa', 'rug', 'runner', 'bins', 'hood', 'picture', 'shutters']);
 
@@ -138,6 +169,13 @@ const THINGS = {
   ceilingLamp(c) { rect(c, -2, 0, 4, 18, '#8c8f98'); disc(c, 0, 34, 70, 'rgba(255,244,205,.25)', 44); c.fillStyle = '#fffbe9'; c.beginPath(); c.arc(0, 18, 26, 0, Math.PI); c.fill(); rect(c, -28, 15, 56, 5, '#b9bcc2'); },
   pendant(c) { rect(c, -1.5, 0, 3, 74, '#4b4138'); disc(c, 0, 112, 100, 'rgba(255,240,190,.25)', 50); poly(c, '#c23b32', -14, 74, 14, 74, 42, 108, -42, 108); disc(c, 0, 108, 13, '#fff3c4', 7); },
   stool(c, d) { const h = d.tall ?? 62; legs(c, [8, 72], h - 12); box(c, 0, -h, 86, 16, 6, '#b98528'); rect(c, 6, -h, 74, 4, '#dcae58'); },
+  shoeRack(c) { // three pairs on each shelf
+    for (const x of [2, 141]) rect(c, x, -53, 6, 53, woodLo);
+    const shoe = (x, y, col, sole) => { for (const k of [0, 15]) { box(c, x + k, y - 13, 13, 13, 5, col); rect(c, x + k, y - 3, 13, 3, sole); disc(c, x + k + 6.5, y - 11, 4, '#2f2a28', 2); } };
+    for (const [i, p] of [['#c23b32', '#fff'], ['#3b3f4a', '#8a6a48'], ['#e9e4d8', '#7aa6b8']].entries()) shoe(15 + i * 43, -29, ...p);
+    for (const [i, p] of [['#7b5232', '#3a2a1e'], ['#5b7f5d', '#fff'], ['#2f3e5e', '#e0b04a']].entries()) shoe(15 + i * 43, -5, ...p);
+    rect(c, 4, -29, 141, 4, wood); rect(c, 4, -5, 141, 4, wood); box(c, -2, -55, 153, 8, 3, woodHi);
+  },
   shoeCabinet(c) { box(c, 0, -82, 96, 82, 4, '#f1ede3'); box(c, -3, -82, 102, 8, 3, woodHi); c.strokeStyle = '#cfc8b8'; c.lineWidth = 2; c.strokeRect(7, -68, 82, 27); c.strokeRect(7, -36, 82, 27); rect(c, 38, -60, 20, 4, '#a9a294'); rect(c, 38, -28, 20, 4, '#a9a294'); },
   books(c, d) { let x = 0; for (let i = 0; i < (d.n ?? 11); i++) { const w = 8 + rnd(i + 3) * 6, h = 26 + rnd(i) * 16; rect(c, x, -h, w, h, ['#b4483c', '#46536a', '#b98528', '#5b7f5d', '#d8c6a0'][Math.floor(rnd(i + 20) * 5)]); x += w + 1; } },
   radiator(c) { for (let i = 0; i < 8; i++) box(c, i * 11, -78, 9, 66, 4, '#f7f5ef'); rect(c, 0, -70, 86, 3, '#d8d3c6'); rect(c, 0, -26, 86, 3, '#d8d3c6'); },
@@ -184,9 +222,8 @@ const THINGS = {
     box(c, 0, -178, 125, 178, 5, '#e9ecec'); box(c, -2, -183, 129, 10, 3, '#24262b'); rect(c, 0, -172, 125, 30, '#d4d9da');
     for (let i = 0; i < 5; i++) { disc(c, 17 + i * 23, -157, 7, '#3b3f45'); rect(c, 16 + i * 23, -163, 2, 6, '#fff'); }
     box(c, 9, -134, 107, 92, 5, '#2b2e33'); box(c, 17, -118, 91, 66, 4, '#4a3a33'); poly(c, 'rgba(255,255,255,.13)', 40, -118, 66, -118, 38, -52, 17, -52, 17, -66); box(c, 15, -130, 95, 6, 3, '#c9ced0'); box(c, 9, -36, 107, 26, 4, '#d4d9da');
-    box(c, 14, -203, 46, 21, 4, '#c23b32'); rect(c, 8, -199, 58, 5, '#9c2c25'); box(c, 11, -208, 52, 6, 3, '#d9574d'); disc(c, 37, -210, 4, '#24262b'); // a pot
-    box(c, 74, -194, 40, 11, 3, '#2c2e33'); rect(c, 110, -192, 30, 4, '#2c2e33');
   },
+  cook(c) { drawCook(c, clockNow); },
   cupboard(c) {
     const w = 154, h = 264; box(c, 0, -h, w, h - 8, 4, '#dcc6a0'); box(c, -4, -h, w + 8, 10, 3, '#efdfc0'); rect(c, 6, -8, w - 12, 8, '#8e774f');
     for (const x of [9, 79]) {

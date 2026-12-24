@@ -35,6 +35,9 @@ function room(id, name, width, { left, right, doors = [] }, furnish) {
   return R;
 }
 
+// Where Euri is shut in: a box in the entrance hall, on top of the shoe rack.
+export const CARRIER = { room: 'entrance', x: 4.6 * T, y: -2.9 * T, w: 2.5 * T, h: 1.8 * T };
+
 export const HOUSE = Object.fromEntries([
   room('hallway', 'Hallway', 24, { left: 'entrance', right: 'living', doors: [['toilet', 3.6], ['bureau', 9.2], ['bedroom', 14.8], ['kitchen', 20.4]] }, b => {
     b.put('runner', 1.5, 0, { w: 21 });
@@ -49,7 +52,7 @@ export const HOUSE = Object.fromEntries([
     b.put('frontDoor', 0.4, 0); b.put('doormat', 0.3, 0);
     b.put('umbrellas', 3.3, 0);
     b.put('mirror', 4.8, 3.1);
-    b.put('console', 4.3, 0); b.ledge(4.3, 2.7, 2);
+    b.put('shoeRack', 4.3); b.ledge(4.3, 3.1, 1.1); b.ledge(4.6, 2.5, 2.9); // the carrier stands on the rack
     b.put('coats', 7.6, 5.2);
     b.put('ceilingLamp', 5.7, CEILING);
   }),
@@ -92,7 +95,7 @@ export const HOUSE = Object.fromEntries([
   room('kitchen', 'Kitchen', 31, { left: 'hallway' }, b => {
     b.piece('fridge', 3, 2.6, 5.5);
     b.put('hood', 6.75, 6.2);
-    b.put('stove', 6.5); b.ledge(6.5, 2.6, 3.8);
+    b.put('stove', 6.5); b.ledge(6.5, 2.6, 3.8); b.put('cook', 7.2);
     b.put('cupboard', 9.9); b.ledge(9.9, 3.2, 5.5);
     b.put('window', 18.4, 7.6);
     b.ledge(16.2, 6, 3.9, 'table'); b.put('ham', 16.7, 3.9);
@@ -131,7 +134,8 @@ export function wayOut(R, p, up) {
   const mid = p.x + p.w / 2;
   if (R.exits.left && mid < -0.2 * T) return R.exits.left;
   if (R.exits.right && mid > R.w + 0.2 * T) return R.exits.right;
-  return up ? doorHere(R, p)?.to : undefined;
+  const door = up && doorHere(R, p);
+  return door && !door.shut ? door.to : undefined;
 }
 // Where you appear in room R when you come from room `from`.
 export function arrival(R, from, width) {
