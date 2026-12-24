@@ -1,2 +1,7 @@
 node_modules/
 .DS_Store
+# personal photos and reference images stay local
+references/
+*.jpg
+*.jpeg
+*.heic
