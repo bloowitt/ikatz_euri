@@ -42,6 +42,7 @@ for (const cat of ['ikatz', 'euri']) {
   check(!failed, `= ${cat} walks all ${hops} routes`);
 
   let total = 0, found = 0;
+  HOUSE.entrance.ents[0].x = 8.6 * T; // the moving box, pushed under the shelf (the story test does the pushing)
   const tooHigh = id => cat === 'ikatz' && id === 'kitchen'; // the whole point of the story
   for (const id in HOUSE) {
     const R = HOUSE[id], ledges = R.solids.filter(q => !q.solid), got = new Set(), cells = new Map(), t0 = Date.now();

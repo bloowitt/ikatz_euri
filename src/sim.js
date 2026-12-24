@@ -6,7 +6,7 @@ export const DT = 1 / 60;
 const P = {
   w: 40, h: 36, run: 300, accel: 2600, airAccel: 1900, friction: 2800,
   gravity: 2400, fall: 900, cut: 0.45,
-  coyote: 0.1, buffer: 0.12, pounceCd: 0.35, daze: 1.5,
+  push: 110, coyote: 0.1, buffer: 0.12, pounceCd: 0.35, daze: 1.5,
 };
 // How the cats differ. Euri's take-off speed gives exactly 1.5x Ikatz's jump height.
 export const CATS = {
@@ -38,7 +38,7 @@ const hit = (a, b, m = 0) => a.x < b.x + b.w - m && a.x + a.w > b.x + m && a.y <
 // Touching is not overlapping: without this margin, rounding errors put resting feet "inside" the floor.
 const SKIN = 0.01;
 const overlaps = (a, b) => a.x < b.x + b.w - SKIN && a.x + a.w > b.x + SKIN && a.y < b.y + b.h - SKIN && a.y + a.h > b.y + SKIN;
-const isWall = e => e.type === 'crate' && e.on;
+const isWall = e => (e.type === 'crate' && e.on) || e.type === 'box';
 const isRide = e => e.type === 'mover' || (e.type === 'roomba' && !e.held);
 const isPrey = e => e.on && (e.type === 'roomba' || e.type === 'spray' || e.type === 'pigeon');
 const helpless = e => e.held || e.daze > 0;
@@ -128,6 +128,15 @@ export function step(s, inp) {
     p.vx = Math.abs(p.vx) < f ? 0 : p.vx - Math.sign(p.vx) * f;
   }
 
+  // --- push a box: slowly, from the floor
+  if (dir && p.grounded && p.pounce <= 0) for (const e of s.ents) {
+    if (e.type !== 'box' || p.y + p.h < e.y + e.h - 2 || Math.abs(dir > 0 ? e.x - p.x - p.w : p.x - e.x - e.w) > 1) continue;
+    const x = Math.max(e.min, Math.min(e.max, e.x + dir * P.push * dt));
+    if (x === e.x) continue;
+    e.x = x; p.vx = dir * P.push;
+    if ((e.scrape = (e.scrape ?? 0) - dt) <= 0) { e.scrape = 0.22; say('push', e.x + (dir > 0 ? 0 : e.w), 0); }
+  }
+
   // --- jump (release first, so a quick re-press isn't cut short)
   if (inp.jumpR && p.vy < -200) p.vy *= P.cut;
   if (inp.downP && p.grounded) p.drop = 0.16; // slip through a ledge; one press, one ledge
@@ -143,7 +152,7 @@ export function step(s, inp) {
   if (p.pounce > 0) {
     const reach = { x: p.x + (p.face > 0 ? 0 : -16), y: p.y - 40, w: p.w + 16, h: p.h + 80 };
     for (const e of s.ents) {
-      if (isWall(e) && hit(reach, e)) { e.on = false; say('smash', e.x + e.w / 2, e.y + e.h / 2); }
+      if (e.type === 'crate' && isWall(e) && hit(reach, e)) { e.on = false; say('smash', e.x + e.w / 2, e.y + e.h / 2); }
     }
   }
 

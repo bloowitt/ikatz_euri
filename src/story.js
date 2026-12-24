@@ -21,6 +21,9 @@ export const INTRO = [
   { wait: 0.3 },
 ];
 
+// Ikatz comes into the entrance hall and sees where Euri is.
+export const SPOT = [{ walk: 9.4 }, { face: 1 }, { wait: 0.3 }, { emote: '!', wait: 0.9 }, { think: 'tooHigh' }];
+
 // The carrier has crashed to the floor, still locked.
 export const LOCKED = [
   { wait: 1.2 }, { emote: '…', wait: 0.9 },
@@ -49,7 +52,7 @@ export const ending = x => [
 export const hitsHam = (room, p) => room === HAM.room && p.cat === 'euri' && p.pounce > 0 &&
   p.x + p.w > HAM.x && p.x < HAM.x + HAM.w && p.y + p.h > HAM.y - HAM.h && p.y < HAM.y + 4;
 
-// Ikatz knocks the carrier off the rack by pouncing into it, so from the floor he has to jump first.
+// Ikatz knocks the carrier off its shelf by pouncing into it.
 export const hitsCarrier = (room, p) => room === CARRIER.room && p.pounce > 0 &&
   p.x + p.w > CARRIER.x && p.x < CARRIER.x + CARRIER.w && p.y + p.h > CARRIER.y && p.y + p.h < CARRIER.y + CARRIER.h + 2;
 

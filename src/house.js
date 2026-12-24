@@ -30,14 +30,18 @@ function room(id, width, { left, right, doors = [] }, furnish) {
     front: (type, x, h = 0, o = {}) => R.front.push({ type, x: x * T, y: -h * T, ...o, ...(o.w ? { w: o.w * T } : {}) }),
     // A ledge: jump up through it, stand on it, press down to leave it. Style draws it; 'none' is invisible.
     ledge: (x, w, h, style = 'none') => add(style, x, w, h, 0.3, false),
+    // A solid wall or beam.
+    wall: (style, x, w, top, h) => add(style, x, w, top, h, true),
+    // A box the cats can push between min and max, and stand on.
+    box: (x, w, h, min, max) => R.ents.push({ type: 'box', x: x * T, y: -h * T, w: w * T, h: h * T, min: min * T, max: max * T }),
     // Furniture drawn from its top down to the floor. Cats walk past in front of it.
     piece: (style, x, w, h) => add(style, x, w, h, h, false),
   });
   return R;
 }
 
-// Where Euri is locked in: a box in the entrance hall, on top of the shoe rack until Ikatz knocks it off.
-export const CARRIER = { room: 'entrance', x: 4.6 * T, y: -2.9 * T, w: 2.5 * T, h: 1.8 * T };
+// Where Euri is locked in: a box in the entrance hall, on a high shelf until Ikatz knocks it off.
+export const CARRIER = { room: 'entrance', x: 11.2 * T, y: -6 * T, w: 2.5 * T, h: 1.8 * T };
 // Its key: on top of the wardrobe. To hide it elsewhere, change the room, x and height.
 export const KEY = { room: 'bedroom', x: 3.7 * T, y: -5.3 * T };
 // The plate of ham on the kitchen table.
@@ -53,13 +57,17 @@ export const HOUSE = Object.fromEntries([
     for (const x of [6.4, 12, 17.6]) b.put('ceilingLamp', x, CEILING);
   }),
 
-  room('entrance', 12, { right: 'hallway' }, b => {
+  // Euri is on the shelf. Ikatz reaches 2.85, so he needs the moving box under it; the arch stops him from
+  // leaping across from where the box starts.
+  room('entrance', 15, { right: 'hallway' }, b => {
     b.put('frontDoor', 0.4, 0); b.put('doormat', 0.3, 0);
-    b.put('umbrellas', 3.3, 0);
-    b.put('mirror', 4.8, 3.1);
-    b.put('shoeRack', 4.3); b.ledge(4.3, 3.1, 1.1); // the carrier stands on it
-    b.put('coats', 7.6, 5.2);
-    b.put('ceilingLamp', 5.7, CEILING);
+    b.box(3.7, 1.9, 1.7, 2, 8.6);
+    b.wall('arch', 7.7, 0.6, CEILING, CEILING - 4.6);
+    b.put('mirror', 8.6, 3.1);
+    b.put('coats', 10.8, 3.9); b.put('shoeRack', 10.75); b.ledge(10.75, 3.1, 1.1);
+    b.ledge(10.5, 3.5, 4.2, 'shelf'); // the carrier stands on it
+    b.put('umbrellas', 14.1, 0);
+    b.put('ceilingLamp', 4.8, CEILING); b.put('ceilingLamp', 9.9, CEILING);
   }),
 
   room('living', 40, { left: 'hallway', doors: [['balcony', 37.3, { look: 'sliding', turn: -1 }]] }, b => {

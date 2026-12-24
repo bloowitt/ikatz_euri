@@ -1,10 +1,10 @@
 import { T } from './levels.js';
 import { HOUSE, START, CARRIER, KEY, HAM, DOOR_H, doorHere, wayOut, arrival } from './house.js';
-import { INTRO, LOCKED, LOCKED_WITH_KEY, MEET, SHUT, MEOWS, ending, hitsHam, Scene, hitsCarrier } from './story.js';
+import { INTRO, SPOT, LOCKED, LOCKED_WITH_KEY, MEET, SHUT, MEOWS, ending, hitsHam, Scene, hitsCarrier } from './story.js';
 import { newGame, step, DT, CATS } from './sim.js';
 import { drawCat, drawHead } from './pixelcats.js';
 import * as art from './scenery.js';
-import { drawRoom, drawFront, drawCarrier, drawKey, drawPlate, drawSlice, drawShards, setClock } from './rooms.js';
+import { drawRoom, drawFront, drawCarrier, drawKey, drawBox, drawPlate, drawSlice, drawShards, setClock } from './rooms.js';
 import { t, translatePage, NAMES } from './lang.js';
 import { play, unlock, setSound } from './audio.js';
 
@@ -95,33 +95,34 @@ function resume() { mode = 'play'; clearInput(); show(null); }
 let scene = null;            // the scene being acted out, in mode 'scene'
 let euri = false;            // has Euri been found? Until then Ikatz is on his own
 let opened = false;          // is the carrier open?
-let box = null, hasKey = false; // the carrier: on the rack, falling or on the floor; and does Ikatz have its key?
+let box = null, hasKey = false; // the carrier: on the shelf, falling or on the floor; and does Ikatz have its key?
 let callT = 0, rattle = 0;   // seconds to Euri's next meow, and how long the carrier still shakes
 let hintT = 0;               // seconds left on the key reminder
+let boxX = 0, spotted = false; // where the moving box has been pushed to, and has Ikatz seen Euri?
 let meows = 0, toldShut = false; // meows so far at the shut kitchen door, and has a cat remarked on it?
 let ham = null, mateGoal = null; // the ham: on the table, falling or on the floor; and where Ikatz is off to in the ending
 
 function begin() { // Kitchen, fade from black.
-  passage = null; clearInput(); euri = opened = false; resetBox(); resetHam(); hintT = 0; meows = 0; toldShut = false; kitchenDoor.shut = false;
+  passage = null; clearInput(); euri = opened = false; resetBox(); resetHam(); hintT = 0; meows = 0; toldShut = spotted = false; boxX = HOUSE.entrance.ents[0].x; kitchenDoor.shut = false;
   enter(START.room, { x: START.x * T, face: 1 }, 'ikatz');
   dark = 1; lift = 1.8; act(INTRO);
 }
 function act(steps) { scene = new Scene(steps); mode = 'scene'; clearInput(); show(null); }
 function curtain() { scene = null; mode = 'play'; clearInput(); hintT = 14; show(null); }
-function resetBox() { box = { ...CARRIER, state: 'rack', dir: 0, t: 0, vy: 0 }; hasKey = false; }
-function knockDown() { // the pounce sends the carrier off the rack, away from him
+function resetBox() { box = { ...CARRIER, state: 'shelf', dir: 0, t: 0, vy: 0 }; hasKey = false; }
+function knockDown() { // the pounce sends the carrier off the shelf, away from him
   const p = game.p;
-  Object.assign(box, { state: 'fall', dir: p.face, t: 0, vy: -260 });
+  Object.assign(box, { state: 'fall', dir: p.face, t: 0, vy: -260, land: p.face > 0 ? 12.2 * T : boxX > 2.9 * T ? boxX - 2.7 * T : boxX + 2.1 * T }); // clear of the moving box
   Object.assign(p, { pounce: 0, vx: -p.face * 150, vy: -220 }); // he bounces off
   burst(box.x + box.w / 2, box.y + box.h / 2, 10, ['#fff', '#ffd66b'], { v: 200 });
   play('knock'); if (!calm) shake = 5;
   act(hasKey ? LOCKED_WITH_KEY : LOCKED);
 }
+const FALL = (260 + Math.sqrt(260 ** 2 - 3600 * (CARRIER.y + CARRIER.h))) / 1800; // seconds from the shelf to the floor
 function moveBox() {
   if (box.state !== 'fall') return;
-  const FALL = 0.43, land = (box.dir < 0 ? 1.7 : 7.6) * T;
   box.t += DT; box.vy += 1800 * DT; box.y += box.vy * DT;
-  box.x = CARRIER.x + (land - CARRIER.x) * Math.min(1, box.t / FALL);
+  box.x = CARRIER.x + (box.land - CARRIER.x) * Math.min(1, box.t / FALL);
   if (box.y < -box.h) return;
   box.y = -box.h; play('slam');
   burst(box.x + box.w / 2, 0, 9, ['#fff8ea', '#d9d4c8'], { v: 130, g: 200 }); if (!calm) shake = 8;
@@ -187,9 +188,11 @@ $('again').onclick = $('replay').onclick = begin;
 
 // ---------- moving between rooms ----------
 const FADE = 0.16;
+const movingBox = () => game.ents.find(e => e.type === 'box');
 function enter(id, at, who) {
   const was = game?.p;
   game = newGame(HOUSE[id], { x: at.x, y: 0 }, who);
+  if (movingBox()) movingBox().x = boxX;
   game.p.face = at.face ?? at.turn ?? was?.face ?? 1;
   if (was && at.face) game.p.vx = was.vx; // keep walking through side passages
   bits = []; resetTrail(); cam = camTarget(); callT = 0.7; rattle = 0;
@@ -218,7 +221,7 @@ function resetTrail() {
   trail = [{ ...f, air: false }];
   Object.assign(anims[game.p.cat], fresh(), f); Object.assign(anims[other(game.p.cat)], fresh(), f, { x: f.x - 30 * game.p.face });
 }
-const firm = (x, y) => game.L.solids.some(q => Math.abs(q.y - y) < 2 && x - 14 > q.x && x + 14 < q.x + q.w)
+const firm = (x, y) => [...game.L.solids, ...game.ents.filter(e => e.type === 'box')].some(q => Math.abs(q.y - y) < 2 && x - 14 > q.x && x + 14 < q.x + q.w)
   && !game.L.solids.some(q => q.solid && x + 14 > q.x && x - 14 < q.x + q.w && y - 20 > q.y && y - 20 < q.y + q.h);
 function follow() {
   const p = game.p, f = feet(p), last = trail[trail.length - 1];
@@ -281,12 +284,14 @@ function tick() {
     if (e.type === 'swap') { poof = 0.25; meowT[game.p.cat] = 0.4; hop = null; if (canTrade) trail = [lead]; }
     react(e);
   }
-  if (!opened) { if (box.state === 'rack' && hitsCarrier(game.L.id, game.p)) knockDown(); else if (box.state !== 'fall') callOut(); moveBox(); findKey(); }
+  if (!opened) { if (box.state === 'shelf' && hitsCarrier(game.L.id, game.p)) knockDown(); else if (box.state !== 'fall') callOut(); moveBox(); findKey(); }
   for (const cue of scene?.cues.splice(0) ?? []) if (cue === 'euri') letOut(); else if (cue === 'slam') shutKitchen(); else endingCue(cue);
   if (mode === 'end') return;
   if (euri && ham.state === 'table' && mode === 'play' && hitsHam(game.L.id, game.p)) throwHam();
   moveHam();
   if (scene?.done) curtain();
+  if (movingBox()) boxX = movingBox().x;
+  if (!spotted && !scene && !euri && game.L.id === CARRIER.room && box.state === 'shelf' && game.p.grounded) { spotted = true; act(SPOT); }
   const to = !scene && wayOut(game.L, game.p, up);
   if (to) return travel(to, up);
   const p = game.p, f = feet(p);
@@ -377,7 +382,7 @@ function drawWorld() {
   c.fillStyle = '#2b2420'; c.fillRect(0, 0, W, H);
   c.save(); c.translate(-cam.x + (shake > 0.3 ? Math.sin(clock * 90) * shake : 0), -cam.y);
   drawRoom(c, L, HOUSE);
-  if (L.id === CARRIER.room) drawCarrier(c, box, opened, box.state === 'fall' ? box.dir * 9 * Math.sin(Math.min(1, box.t / 0.43) * Math.PI) : rattle > 0 && !calm ? Math.sin(clock * 45) : 0, (x, y) => {
+  if (L.id === CARRIER.room) drawCarrier(c, box, opened, box.state === 'fall' ? box.dir * 9 * Math.sin(Math.min(1, box.t / FALL) * Math.PI) : rattle > 0 && !calm ? Math.sin(clock * 45) : 0, (x, y) => {
     if (euri) return;
     c.save(); c.translate(x - 4, y); c.scale(0.92, 0.92); drawCat(c, 'euri', { pose: 'sit', face: 1, t: clock, blink: clock % 3.7 < 0.13, meow: meowT.euri > 0 }); c.restore();
   });
@@ -386,7 +391,7 @@ function drawWorld() {
     else { drawShards(c, ham.x + 36); SLICES.forEach((dx, i) => { if (!ham.taken.includes(i)) drawSlice(c, ham.x + 36 + dx, -8, dx * 0.004); }); }
   }
   if (keyHere()) { const y = KEY.y - 20 + Math.sin(clock * 2.6) * 3; art.disc(c, KEY.x, y, 26, 'rgba(255,226,130,.35)'); drawKey(c, KEY.x, y, 1.1); }
-  for (const e of game.ents) if (!e.held) { art.entity(c, e, now); if (e.on && e.daze > 0) art.stars(c, e, clock); }
+  for (const e of game.ents) if (e.type === 'box') drawBox(c, e); else if (!e.held) { art.entity(c, e, now); if (e.on && e.daze > 0) art.stars(c, e, clock); }
 
   for (const who of euri ? [other(p.cat), p.cat] : [p.cat]) {
     const a = anims[who];
@@ -417,7 +422,7 @@ function drawWorld() {
   if (door) sign(door.shut ? `${t('closed')}${meows ? ' ' + '●'.repeat(meows) + '○'.repeat(MEOWS - meows) : ''}` : `↑ ${HOUSE[door.to].name}`, door.x, Math.min(p.y - 44, -DOOR_H * T * 0.42));
   if (euri && ham.state === 'table' && L.id === HAM.room && p.cat === 'euri' && p.y + p.h < HAM.y + 4 && Math.abs(mid - HAM.x - 36) < 4 * T) sign(matchMedia('(pointer: coarse)').matches ? t('pounceButton') : `X: ${t('pounce')}`, HAM.x + 36, HAM.y - 62);
   if (atBox()) sign(hasKey ? `↑ ${t('unlock')}` : t('locked'), box.x + box.w / 2, box.y - 26);
-  if (box.state === 'rack' && L.id === CARRIER.room && Math.abs(mid - CARRIER.x - CARRIER.w / 2) < 3 * T) sign(matchMedia('(pointer: coarse)').matches ? t('pounceTouch') : t('pounceKey'), CARRIER.x + CARRIER.w / 2, CARRIER.y - 26);
+  if (box.state === 'shelf' && L.id === CARRIER.room && p.y + p.h < -1.5 * T && Math.abs(mid - CARRIER.x - CARRIER.w / 2) < 5 * T) sign(matchMedia('(pointer: coarse)').matches ? t('pounceTouch') : t('pounceKey'), CARRIER.x + CARRIER.w / 2, CARRIER.y - 26);
   if (L.exits.left && mid < 3 * T) sign(`← ${HOUSE[L.exits.left].name}`, 1.4 * T, -3.4 * T);
   if (L.exits.right && mid > L.w - 3 * T) sign(`${HOUSE[L.exits.right].name} →`, L.w - 1.4 * T, -3.4 * T);
   c.restore();

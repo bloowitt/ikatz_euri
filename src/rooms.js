@@ -130,7 +130,7 @@ export function drawRoom(c, R, HOUSE) {
 
   for (const d of R.doors) hallDoor(c, d, HOUSE[d.to].name, R.id);
   for (const d of R.decor) if (BEHIND.has(d.type)) piece(c, d);
-  for (const s of R.solids) if (s.style !== 'shell') art.solid(c, s, 'living');
+  for (const s of R.solids) if (s.style === 'arch') { rect(c, s.x - 4, s.y, s.w + 8, s.h, '#faf7ee'); rect(c, s.x, s.y, s.w, s.h - 6, '#cdbfa8'); } else if (s.style !== 'shell') art.solid(c, s, 'living');
   for (const d of R.decor) if (!BEHIND.has(d.type)) piece(c, d);
 }
 // The ham. A slice is drawn about its middle; the plate's x, y is its left end on the table.
@@ -147,6 +147,16 @@ export function drawPlate(c, x, y, turn = 0) {
 }
 export function drawShards(c, x) { // what is left of the plate
   for (const [dx, w, r] of [[-52, 15, 0.2], [-14, 11, -0.3], [17, 13, 0.4], [50, 16, -0.2]]) { c.save(); c.translate(x + dx, -3); c.rotate(r); poly(c, '#dfe6ea', -w / 2, 3, w / 2, 3, w / 4, -5); poly(c, '#ffffff', -w / 2, 2, w / 3, 1, w / 4, -5); c.restore(); }
+}
+// A cardboard moving box: brown, closed with brown tape, with a label.
+export function drawBox(c, { x, y, w, h }) {
+  c.save(); c.translate(x, y);
+  box(c, 0, 0, w, h, 3, '#8f6a41'); rect(c, 2, 2, w - 4, h - 4, '#bd9162'); rect(c, 2, 2, w - 4, 9, '#cda474'); rect(c, 2, 11, w - 4, 2, '#9c7549');
+  rect(c, 2, h - 9, w - 4, 7, '#ab8054'); for (const k of [6, w - 8]) rect(c, k, 14, 2, h - 25, 'rgba(90,60,30,.16)');
+  rect(c, w / 2 - 8, 0, 16, 34, '#8a5a2e'); rect(c, w / 2 - 8, 0, 4, 34, '#a5723f'); poly(c, '#8a5a2e', w / 2 - 8, 34, w / 2 + 8, 34, w / 2 + 5, 37, w / 2 + 1, 34, w / 2 - 3, 38); rect(c, 0, 0, w, 4, '#8a5a2e'); // tape
+  c.save(); c.translate(11, 44); c.rotate(-0.04); box(c, 0, 0, 40, 26, 2, '#fbf7ea'); rect(c, 0, 0, 40, 6, '#c23b32'); for (const [k, l] of [[10, 26], [14, 31], [18, 19]]) rect(c, 4, k, l, 2, '#6d655c'); c.restore(); // label
+  c.strokeStyle = '#7a5833'; c.lineWidth = 2.5; c.beginPath(); for (const k of [w - 27, w - 16]) { c.moveTo(k, 67); c.lineTo(k, 51); c.moveTo(k - 4, 55); c.lineTo(k, 50); c.lineTo(k + 4, 55); } c.moveTo(w - 32, 70); c.lineTo(w - 11, 70); c.stroke(); // this way up
+  c.restore();
 }
 // The carrier's key, with a red tag like the carrier's lock. x, y is the middle.
 export function drawKey(c, x, y, size = 1) {
