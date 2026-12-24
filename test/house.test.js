@@ -42,15 +42,22 @@ for (const cat of ['ikatz', 'euri']) {
   check(!failed, `= ${cat} walks all ${hops} routes`);
 
   let total = 0, found = 0;
+  const tooHigh = id => cat === 'ikatz' && id === 'kitchen'; // the whole point of the story
   for (const id in HOUSE) {
     const R = HOUSE[id], ledges = R.solids.filter(q => !q.solid), got = new Set(), cells = new Map(), t0 = Date.now();
     const visit = s => { const foot = s.p.y + s.p.h; if (s.p.grounded) ledges.forEach((q, i) => { if (Math.abs(q.y - foot) < 1 && s.p.x + 40 > q.x && s.p.x < q.x + q.w) got.add(i); }); const k = `${Math.floor(s.p.x / T)},${Math.floor(s.p.y / 24)}`; if (!cells.has(k)) cells.set(k, { s: cloneGame(s), n: 0 }); };
     visit(enter(id, id === START.room ? null : ways(R)[0], cat));
-    while (got.size < ledges.length && Date.now() - t0 < 6000) {
+    const explore = () => {
       const all = [...cells.values()]; let c = pick(all); for (let i = 0; i < 4; i++) { const d = pick(all); if (d.n < c.n) c = d; } c.n++;
       const s = cloneGame(c.s);
       for (let m = 0; m < 4; m++) { const dir = pick([1, -1, 0]), n = 8 + rnd() * 40, j = rnd() < 0.7, a = rnd() < 0.2; for (let f = 0; f < n; f++) step(s, { left: dir < 0, right: dir > 0, jumpP: j && !f, actP: a && f === 15 }); s.events = []; if (wayOut(R, s.p, false)) break; if (s.p.grounded) visit(s); }
+    };
+    if (tooHigh(id)) {
+      while (Date.now() - t0 < 6000 && !got.size) explore();
+      check(!got.size, '= ikatz cannot get up to the ham, or onto anything else in the kitchen');
+      continue;
     }
+    while (got.size < ledges.length && Date.now() - t0 < 6000) explore();
     total += ledges.length; found += got.size;
     check(got.size === ledges.length, `${cat} in ${id}: can't reach ledge(s) ${ledges.filter((_, i) => !got.has(i)).map(q => `${q.style}@${(q.x / T).toFixed(1)} h${(-q.y / T).toFixed(1)}`)}`);
   }

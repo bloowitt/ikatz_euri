@@ -6,7 +6,7 @@
 import { T } from './levels.js';
 
 export const CEILING = 8.7, DOOR_H = 5.6, DOOR_W = 2.8;
-export const START = { room: 'kitchen', x: 22 };
+export const START = { room: 'kitchen', x: 12.4 };
 
 // exits: walk off that side of the room.
 // doors: press up in front of them. `turn` is the way you face when you come through.
@@ -88,23 +88,17 @@ export const HOUSE = Object.fromEntries([
     b.put('shower', 12.1); b.put('towel', 7.3, 4.6);
   }),
 
-  room('kitchen', 'Kitchen', 34, { left: 'hallway' }, b => {
-    b.put('bins', 2.2); b.ledge(2.2, 1.5, 3.4);
-    b.put('window', 5.4, 5.7);
-    b.piece('counter', 4.6, 10, 2.4);
-    b.put('sink', 6.3, 2.4); b.put('jug', 8.9, 2.4); b.put('hob', 10, 2.4); b.put('bottle', 12.4, 2.4); b.put('bread', 13, 2.4);
-    b.put('hood', 9.9, 5);
-    b.piece('fridge', 15, 2.2, 4.6);
-    b.ledge(11.9, 2.8, 7, 'cupboard');
-    b.piece('washer', 19, 2, 2);
-    b.ledge(18.5, 3, 4.2, 'shelf'); b.put('detergent', 18.9, 4.2);
-    b.ledge(18.5, 3, 6, 'shelf'); b.put('jars', 18.9, 6);
-    b.put('window', 25.4, 5.6);
-    b.put('chair', 23.2); b.ledge(23.2, 1.2, 1.35);
-    b.put('chair', 30.8, 0, { flip: true }); b.ledge(29.6, 1.2, 1.35);
-    b.ledge(24.6, 4.8, 2.4, 'table'); b.put('fruit', 26.4, 2.4);
-    b.put('pendant', 30.2, CEILING);
-    b.put('bowls', 31.6);
+  // Everything here is too high for Ikatz (he reaches 2.85); Euri (4.27) can get to the ham.
+  room('kitchen', 'Kitchen', 31, { left: 'hallway' }, b => {
+    b.piece('fridge', 3, 2.6, 5.5);
+    b.put('hood', 6.75, 6.2);
+    b.put('stove', 6.5); b.ledge(6.5, 2.6, 3.8);
+    b.put('cupboard', 9.9); b.ledge(9.9, 3.2, 5.5);
+    b.put('window', 18.4, 7.6);
+    b.ledge(16.2, 6, 3.9, 'table'); b.put('ham', 16.7, 3.9);
+    b.put('washer', 25.4); b.ledge(25.4, 2.6, 3.7);
+    b.ledge(24.9, 3.6, 5.6, 'shelf'); b.put('detergent', 25.3, 5.6);
+    b.ledge(24.9, 3.6, 7.2, 'shelf'); b.put('jars', 25.3, 7.2);
   }),
 
   room('bedroom', 'Bedroom', 20, { left: 'hallway' }, b => {

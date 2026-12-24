@@ -1,5 +1,6 @@
 import { T } from './levels.js';
 import { HOUSE, START, DOOR_H, doorHere, wayOut, arrival } from './house.js';
+import { INTRO, Scene } from './story.js';
 import { newGame, step, DT, CATS } from './sim.js';
 import * as smoothCats from './cats.js';
 import * as pixelCats from './pixelcats.js';
@@ -12,14 +13,14 @@ const canvas = $('game'), c = canvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const H = 540, INK = '#3b2c22', FONT = '"Trebuchet MS", ui-rounded, sans-serif';
 let W = 960, scale = 1;
-let mode = 'title', game = null, clock = 0, shake = 0, poof = 0; // mode: title, play, door (changing room), pause
+let mode = 'scene', game = null, clock = 0, shake = 0, poof = 0; // mode: scene, play, door (changing room), pause
 let cam = { x: 0, y: 110 - H }, bits = [], trail = [], meowT = { ikatz: 0, euri: 0 };
-let passage = null, dark = 0; // the room change in progress, and how dark the screen is
+let passage = null, dark = 0, lift = 0.22; // the room change in progress, how dark the screen is, and how long it takes to clear
 const anims = { ikatz: fresh(), euri: fresh() };
 function fresh() { return { x: 0, y: 0, face: 1, phase: 0, idle: 0, drop: -1 }; } // drop: seconds into a ledge drop, or -1
 
 // ---------- saved choices ----------
-let save = { cats: 'pixel', who: 'ikatz' };
+let save = { cats: 'pixel' };
 try { save = { ...save, ...JSON.parse(localStorage.getItem('ikatz-euri') || '{}') }; } catch { /* storage unavailable */ }
 const persist = () => { try { localStorage.setItem('ikatz-euri', JSON.stringify(save)); } catch { /* fine */ } };
 
@@ -44,6 +45,10 @@ const clearInput = () => { for (const o of [held, pressed, released]) for (const
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   unlock();
+  if (mode === 'scene' && !e.repeat) {
+    if (e.code === 'Escape') return scene.skip();
+    if (KEYS[e.code] || e.code === 'Enter') { e.preventDefault(); return scene.hurry(); }
+  }
   if (e.code === 'KeyM' && !e.repeat) return mute();
   if (e.code === 'KeyV' && !e.repeat) return switchCats();
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
@@ -55,6 +60,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (KEYS[e.code]) up(KEYS[e.code]); });
 addEventListener('blur', () => { clearInput(); if (mode === 'play') pause(); });
 addEventListener('pointerdown', unlock);
+canvas.addEventListener('pointerdown', () => scene?.hurry());
 for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(b.dataset.k); });
   for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => up(b.dataset.k));
@@ -65,26 +71,33 @@ $('mute').onclick = () => { mute(); $('mute').blur(); };
 // ---------- screens ----------
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
-  $('touch').hidden = !!id;
-  if (id) $(id).querySelector('.main').focus();
+  $('touch').hidden = !!id || mode === 'scene';
+  $('skip').hidden = !!id || mode !== 'scene';
+  $('swap').hidden = $('swapKey').hidden = !euri;
+  $('keys').hidden = !(mode === 'play' && !id && hintT > 0);
+  if (id) $(id).querySelector('.main').focus(); else document.activeElement?.blur();
 }
-function title() { mode = 'title'; game = null; show('title'); pickCat(save.who); }
-function pickCat(who) {
-  save.who = who; persist();
-  for (const b of document.querySelectorAll('#cats button')) b.setAttribute('aria-pressed', b.dataset.cat === who);
-}
-for (const b of document.querySelectorAll('#cats button')) b.onclick = () => { pickCat(b.dataset.cat); play('meow', b.dataset.cat); };
 function pause() { mode = 'pause'; clearInput(); show('pause'); }
-function resume() { mode = 'play'; clearInput(); show(null); document.activeElement?.blur(); }
-function start(who = save.who) { // The adventure begins in the kitchen.
-  passage = null; clearInput();
-  enter(START.room, { x: START.x * T, face: 1 }, who);
-  mode = 'play'; dark = 1; show(null); document.activeElement?.blur();
+function resume() { mode = 'play'; clearInput(); show(null); }
+
+// ---------- the story ----------
+let scene = null;            // the scene being acted out, in mode 'scene'
+let euri = false;            // has Euri been found? Until then Ikatz is on his own
+let hintT = 0;               // seconds left on the key reminder
+
+function begin() { // Kitchen, fade from black.
+  passage = null; clearInput(); euri = false; hintT = 0;
+  enter(START.room, { x: START.x * T, face: 1 }, 'ikatz');
+  dark = 1; lift = 1.8; act(INTRO);
 }
-$('play').onclick = () => start();
+function act(steps) { scene = new Scene(steps); mode = 'scene'; clearInput(); show(null); }
+function curtain() { scene = null; mode = 'play'; clearInput(); hintT = 14; show(null); }
+function joinEuri() { // for the scene where they meet
+  euri = true; resetTrail(); show(null);
+}
+$('skip').onclick = () => { scene?.skip(); $('skip').blur(); };
 $('resume').onclick = resume;
-$('again').onclick = () => start();
-$('home').onclick = title;
+$('again').onclick = begin;
 
 // ---------- moving between rooms ----------
 const FADE = 0.16;
@@ -103,7 +116,7 @@ function pass() {
   passage.t += DT; dark = Math.min(1, passage.t / FADE);
   if (passage.t < FADE) return;
   const { to, from } = passage;
-  passage = null; mode = 'play';
+  passage = null; lift = 0.22; mode = 'play';
   for (const o of [pressed, released]) for (const k in o) delete o[k]; // held keys carry over
   enter(to, arrival(HOUSE[to], from, game.p.w), game.p.cat);
 }
@@ -153,18 +166,19 @@ function tick() {
   bits = bits.filter(b => b.life > 0);
   if (!game) return;
   if (mode === 'door') return pass();
-  dark = Math.max(0, dark - DT / 0.22);
+  dark = Math.max(0, dark - DT / lift);
+  if (hintT > 0 && (hintT -= DT) <= 0) $('keys').hidden = true;
   const door = doorHere(game.L, game.p);
   $('up').hidden = !door;
   for (const d of game.L.doors) d.slide += ((d === door ? 1 : 0) - d.slide) * 0.12; // sliding doors open as you come close
   const up = pressed.up && door, jump = pressed.jump || (pressed.up && !door);
   const mate = anims[other(game.p.cat)];
-  const canTrade = !hop && Math.abs(mate.x - feet(game.p).x) < 700 && firm(mate.x, mate.y);
+  const canTrade = euri && !hop && Math.abs(mate.x - feet(game.p).x) < 700 && firm(mate.x, mate.y);
   const lead = { ...feet(game.p), air: !game.p.grounded };
-  step(game, {
+  step(game, scene ? scene.drive(game) : {
     left: held.left, right: held.right, downP: pressed.down,
     jumpP: jump, jumpR: released.jump || released.up, actP: pressed.act,
-    swapP: pressed.swap, mate: canTrade ? { x: mate.x, y: mate.y, face: mate.face } : undefined,
+    swapP: pressed.swap && euri, mate: canTrade ? { x: mate.x, y: mate.y, face: mate.face } : undefined,
   });
   for (const k in pressed) delete pressed[k];
   for (const k in released) delete released[k];
@@ -172,11 +186,17 @@ function tick() {
     if (e.type === 'swap') { poof = 0.25; meowT[game.p.cat] = 0.4; hop = null; if (canTrade) trail = [lead]; }
     react(e);
   }
+  if (scene?.done) curtain();
   const to = wayOut(game.L, game.p, up);
   if (to) return travel(to, up);
   const p = game.p, f = feet(p);
   follow();
   animate(p.cat, f.x, f.y, p.face, p.grounded, p.vy, DT, p.hurt > 0 ? 'hurt' : p.pounce > 0 ? 'pounce' : undefined);
+  if (euri) tagAlong(p, f);
+  const tgt = camTarget();
+  cam.x += (tgt.x - cam.x) * 0.1;
+}
+function tagAlong(p, f) {
   const o = other(p.cat), a = anims[o], g = trail[0];
   let gx = g.x, gy = g.y, settled = !g.air;
   if (p.grounded && p.ride < 0 && Math.abs(f.x - gx) < 40) { // Settle beside the leader, not inside.
@@ -198,8 +218,6 @@ function tick() {
     animate(o, a.x + d * 0.45, a.y + (gy - a.y) * 0.6, Math.abs(d) > 1 ? Math.sign(d) : a.face, settled, (gy - a.y) * 40, DT);
   }
   if (Math.abs(p.x - a.x) > 700) resetTrail();
-  const tgt = camTarget();
-  cam.x += (tgt.x - cam.x) * 0.1;
 }
 function camTarget() { // Rooms that fit are centred; longer ones scroll, showing the walls at each end.
   const p = game.p, y = 110 - H, full = game.L.w + 2 * T;
@@ -219,7 +237,7 @@ function react(e) {
     case 'drop': {
       const lead = anims[game.p.cat], tag = anims[other(game.p.cat)];
       lead.drop = 0; lead.landing = false;
-      if (Math.abs(tag.y - lead.y) < 4) hop = { t: 0, vy: 0 };
+      if (euri && Math.abs(tag.y - lead.y) < 4) hop = { t: 0, vy: 0 };
       burst(x, y, 4, ['#fff8ea'], { v: 50, up: 0, g: 0, life: 0.3, s: 3 }); break;
     }
     case 'jump': case 'land': burst(x, y, 5, ['#fff8ea'], { v: 60, up: 10, g: 0, life: 0.3, s: 3 }); break;
@@ -256,7 +274,7 @@ function drawWorld() {
   drawRoom(c, L, HOUSE);
   for (const e of game.ents) if (!e.held) { art.entity(c, e, t); if (e.on && e.daze > 0) art.stars(c, e, clock); }
 
-  for (const who of [other(p.cat), p.cat]) {
+  for (const who of euri ? [other(p.cat), p.cat] : [p.cat]) {
     const a = anims[who];
     if (!a.pose) continue;
     c.save(); c.translate(a.x, a.y);
@@ -280,10 +298,33 @@ function drawWorld() {
     c.globalAlpha = Math.min(1, (poof + 0.7) * 3); c.fillStyle = '#ffd66b'; c.strokeStyle = INK; c.lineWidth = 2;
     c.beginPath(); c.moveTo(x - 10, y - 12); c.lineTo(x + 10, y - 12); c.lineTo(x, y); c.closePath(); c.fill(); c.stroke(); c.globalAlpha = 1;
   }
+  if (scene) { drawScene(p); c.restore(); return; }
   const mid = p.x + p.w / 2, door = doorHere(L, p);
   if (door) sign(`↑ ${HOUSE[door.to].name}`, door.x, Math.min(p.y - 44, -DOOR_H * T * 0.42));
   if (L.exits.left && mid < 3 * T) sign(`← ${HOUSE[L.exits.left].name}`, 1.4 * T, -3.4 * T);
   if (L.exits.right && mid > L.w - 3 * T) sign(`${HOUSE[L.exits.right].name} →`, L.w - 1.4 * T, -3.4 * T);
+  c.restore();
+}
+function drawScene(p) { // marks and thoughts over the cat's head
+  const x = p.x + p.w / 2, y = p.y - 26, s = scene.step, t = scene.t, pop = Math.min(1, t / 0.15);
+  if (s?.emote) {
+    c.save(); c.translate(x + 14, y - 8); c.scale(pop, pop); art.disc(c, 0, -14, 19, '#fffaee');
+    c.fillStyle = s.emote === '!' ? '#c23b32' : INK; c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.fillText(s.emote, 0, s.emote === '!' ? -5 : -10); c.restore();
+  }
+  if (!s?.think) return;
+  c.font = `700 19px ${FONT}`;
+  const lines = ['']; // wrap
+  for (const w of s.think.split(' ')) { const k = lines.length - 1; if (c.measureText(`${lines[k]} ${w}`).width > 250) lines.push(w); else lines[k] = `${lines[k]} ${w}`.trim(); }
+  const w = Math.max(...lines.map(l => c.measureText(l).width)) + 56, h = lines.length * 26 + 40;
+  const left = Math.max(cam.x + 14, Math.min(cam.x + W - w - 14, x - w * 0.76)), top = y - 58 - h; // to the left, so it doesn't hide what he is looking at
+  c.save(); c.globalAlpha = pop;
+  const cloud = (grow, fill) => {
+    c.fillStyle = fill; c.beginPath(); c.roundRect(left - grow, top - grow, w + 2 * grow, h + 2 * grow, 34); c.fill();
+    for (let i = 0, n = Math.round(w / 52); i < n; i++) for (const e of [top + 5, top + h - 5]) art.disc(c, left + 32 + (i * (w - 64)) / (n - 1), e, 24 + grow, fill, 15 + grow);
+    art.disc(c, x + 8, y - 34, 10 + grow, fill, 8 + grow); art.disc(c, x + 3, y - 14, 5.5 + grow, fill, 4.5 + grow);
+  };
+  cloud(3, INK); cloud(0, '#fffdf6');
+  c.fillStyle = INK; c.textAlign = 'center'; lines.forEach((l, i) => c.fillText(l, left + w / 2, top + 40 + i * 26));
   c.restore();
 }
 function drawHud() {
@@ -293,38 +334,21 @@ function drawHud() {
   c.fillStyle = INK; c.textAlign = 'left'; c.font = `800 18px ${FONT}`; c.fillText(who === 'ikatz' ? 'Ikatz' : 'Euri', 80, 36);
   c.font = `400 15px ${FONT}`; c.fillText(game.L.name, 80, 56);
 }
-function drawTitle() {
-  art.backdrop(c, { theme: 'living' }, { x: 0, y: 110 - H }, W, H, clock);
-  c.save(); c.translate(0, H - 110);
-  art.solid(c, { style: 'floor', x: 0, y: 0, w: Math.ceil(W / 96) * 96, h: 200 }, 'living');
-  const x = Math.min(60, W * 0.05), r = W - x - 250;
-  art.decor(c, { type: 'plant', x, y: 0 });
-  art.decor(c, { type: 'sofa', x: r, y: 0, w: 240 });
-  for (const [who, px, py, face] of [['ikatz', r + 78, -50, 1], ['euri', r + 166, -50, -1]]) {
-    c.save(); c.translate(px, py); c.scale(1.3, 1.3);
-    drawCat(c, who, { t: clock + (face > 0 ? 0 : 1.7), face, pose: 'sit', blink: (clock + (face > 0 ? 0 : 1.7)) % 3.7 < 0.13 }); c.restore();
-  }
-  c.restore();
-}
-
-
 let prev = performance.now(), acc = 0;
 function frame(now) {
   acc += Math.min(0.1, (now - prev) / 1000); prev = now;
   while (acc >= DT) { if (mode !== 'pause') tick(); acc -= DT; }
   c.setTransform(scale, 0, 0, scale, 0, 0);
   if (canvas.width / scale > W) c.scale(canvas.width / scale / W, 1);
-  if (game) {
-    drawWorld(); drawHud();
-    if (dark > 0) { c.fillStyle = `rgba(28,22,19,${dark})`; c.fillRect(0, 0, W, H); }
-  } else drawTitle();
+  drawWorld(); if (!scene) drawHud();
+  if (dark > 0) { c.fillStyle = `rgba(8,6,5,${dark})`; c.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 }
-title();
+begin();
 requestAnimationFrame(frame);
 
 // For automated checks from the console: __game.state(), __game.go('toilet', tileX, height)
 window.__game = {
-  state: () => game, mode: () => mode, anims, start,
-  go(id, x, h = 0) { enter(id, { x: x * T, face: 1 }, game.p.cat); game.p.y = -h * T - game.p.h; resetTrail(); cam = camTarget(); },
+  state: () => game, mode: () => mode, scene: () => scene, anims, begin, joinEuri,
+  go(id, x, h = 0) { enter(id, { x: x * T, face: 1 }, game.p.cat); dark = 0; game.p.y = -h * T - game.p.h; resetTrail(); cam = camTarget(); },
 };

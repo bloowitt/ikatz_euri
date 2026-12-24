@@ -175,6 +175,32 @@ const THINGS = {
   bathMirror(c) { box(c, -4, -118, 90, 122, 6, '#e9efec'); box(c, 2, -112, 78, 110, 4, '#bcd9d6'); poly(c, 'rgba(255,255,255,.45)', 20, -112, 46, -112, 18, -2, 2, -2, 2, -40); box(c, 14, -134, 54, 10, 5, '#fff7d6'); },
   shower(c) { const w = 2.7 * T, h = 6.4 * T; rect(c, 0, -h, w, h, 'rgba(225,244,240,.30)'); rect(c, w - 26, -h + 30, 5, h * 0.62, '#dfe5e6'); box(c, w - 62, -h + 26, 42, 7, 3, '#dfe5e6'); for (let i = 0; i < 5; i++) rect(c, w - 60 + i * 8, -h + 36, 2, 9, 'rgba(255,255,255,.7)'); disc(c, w - 23, -h * 0.42, 7, '#dfe5e6'); poly(c, 'rgba(255,255,255,.35)', 26, -h + 8, 50, -h + 8, 22, -16, 8, -16, 8, -h * 0.4); for (const x of [0, w / 2, w - 5]) rect(c, x, -h, 5, h, '#f3f6f5'); rect(c, 0, -h, w, 7, '#f3f6f5'); box(c, w / 2 - 12, -h * 0.5, 5, 40, 2, '#aeb7bb'); box(c, -4, -15, w + 8, 15, 4, '#ffffff'); },
   // --- kitchen
+  ham(c) { // the plate everybody wants
+    disc(c, 36, -4, 40, '#dfe6ea', 7); disc(c, 36, -7, 40, '#ffffff', 7); disc(c, 36, -8, 30, '#edf2f4', 5);
+    for (const [x, y, r] of [[18, -13, -0.25], [52, -13, 0.25], [35, -18, 0]]) { c.save(); c.translate(x, y); c.rotate(r); disc(c, 0, 0, 20, '#fbe9dc', 9); disc(c, 0, 0.5, 17, '#e8697a', 7); disc(c, -3, -1.5, 9, '#f08c98', 3); disc(c, 7, 1, 2.6, '#fbe9dc', 2); c.restore(); }
+    const k = (clockNow * 0.7) % 1, a = Math.sin(k * Math.PI); c.save(); c.globalAlpha = a; c.translate(56, -27); c.rotate(k * 2); for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); poly(c, '#fff6c9', -2, 0, 2, 0, 0, -10 * a); } c.restore();
+  },
+  stove(c) {
+    box(c, 0, -178, 125, 178, 5, '#e9ecec'); box(c, -2, -183, 129, 10, 3, '#24262b'); rect(c, 0, -172, 125, 30, '#d4d9da');
+    for (let i = 0; i < 5; i++) { disc(c, 17 + i * 23, -157, 7, '#3b3f45'); rect(c, 16 + i * 23, -163, 2, 6, '#fff'); }
+    box(c, 9, -134, 107, 92, 5, '#2b2e33'); box(c, 17, -118, 91, 66, 4, '#4a3a33'); poly(c, 'rgba(255,255,255,.13)', 40, -118, 66, -118, 38, -52, 17, -52, 17, -66); box(c, 15, -130, 95, 6, 3, '#c9ced0'); box(c, 9, -36, 107, 26, 4, '#d4d9da');
+    box(c, 14, -203, 46, 21, 4, '#c23b32'); rect(c, 8, -199, 58, 5, '#9c2c25'); box(c, 11, -208, 52, 6, 3, '#d9574d'); disc(c, 37, -210, 4, '#24262b'); // a pot
+    box(c, 74, -194, 40, 11, 3, '#2c2e33'); rect(c, 110, -192, 30, 4, '#2c2e33');
+  },
+  cupboard(c) {
+    const w = 154, h = 264; box(c, 0, -h, w, h - 8, 4, '#dcc6a0'); box(c, -4, -h, w + 8, 10, 3, '#efdfc0'); rect(c, 6, -8, w - 12, 8, '#8e774f');
+    for (const x of [9, 79]) {
+      rect(c, x, -h + 18, 66, 112, '#8f7a55'); for (const y of [72, 118]) rect(c, x, -h + y, 66, 4, '#c8af82');
+      for (let i = 0; i < 3; i++) { disc(c, x + 13 + i * 20, -h + 60, 8, i % 2 ? '#9fc0cf' : '#f6f3ea', 11); box(c, x + 6 + i * 20, -h + 98, 14, 20, 3, ['#c9713f', '#f6f3ea', '#5b7f5d'][i]); }
+      rect(c, x, -h + 18, 66, 112, 'rgba(220,238,242,.25)'); c.strokeStyle = '#c3aa7c'; c.lineWidth = 5; c.strokeRect(x, -h + 18, 66, 112);
+      c.lineWidth = 2.5; c.strokeRect(x, -118, 66, 100); c.strokeRect(x + 9, -108, 48, 80); disc(c, x === 9 ? 68 : 86, -66, 4, '#8e8a84');
+    }
+  },
+  washer(c) {
+    box(c, 0, -178, 125, 178, 6, '#f1f2f0'); rect(c, 0, -178, 125, 5, '#ffffff'); rect(c, 0, -146, 125, 2, '#cfd4d5'); box(c, 10, -169, 36, 15, 3, '#dfe3e3'); disc(c, 70, -161, 8, '#c3cacc'); box(c, 88, -168, 27, 13, 3, '#2f3a3f'); rect(c, 93, -163, 13, 3, '#7fe0a0');
+    disc(c, 62, -80, 46, '#b7bec2'); disc(c, 62, -80, 37, '#51697a'); c.save(); c.translate(62, -80); c.rotate(clockNow * 1.6); disc(c, 0, 17, 22, '#c9713f', 11); disc(c, -12, 6, 12, '#f3e5c3', 9); c.restore(); disc(c, 62, -80, 37, 'rgba(120,170,190,.32)'); disc(c, 48, -96, 11, 'rgba(255,255,255,.45)', 7);
+    rect(c, 9, -20, 107, 2, '#cfd4d5'); rect(c, 6, -4, 113, 4, '#a9b0b2');
+  },
   sink(c) { rect(c, 0, -2, 84, 5, '#9aa3a7'); rect(c, 38, -34, 6, 33, '#b9c1c4'); rect(c, 38, -36, 26, 6, '#b9c1c4'); rect(c, 58, -32, 6, 9, '#b9c1c4'); },
   hob(c) { box(c, 0, -5, 96, 7, 3, '#1d1e22'); box(c, 20, -17, 52, 13, 4, '#2c2e33'); rect(c, 70, -15, 34, 5, '#2c2e33'); rect(c, 92, -15, 12, 5, '#8bc34a'); },
   hood(c) { rect(c, 34, -176, 34, 122, '#c6cbce'); poly(c, '#d9dddf', 26, -56, 76, -56, 104, -8, -2, -8); rect(c, -2, -10, 106, 10, '#b4babd'); },

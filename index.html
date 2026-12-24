@@ -10,33 +10,25 @@
 <body>
 <canvas id="game" aria-label="Ikatz and Euri, a platform game"></canvas>
 
-<section class="screen" id="title">
-  <h1><span class="ikatz">Ikatz</span> <i>&amp;</i> <span class="euri">Euri</span></h1>
-  <p class="lede">Two cats and a whole house to explore.</p>
-  <div id="cats" role="group" aria-label="Choose who to start with">
-    <button data-cat="ikatz"><strong>Ikatz</strong><span>Long pounce, holds on for 5 seconds</span></button>
-    <button data-cat="euri"><strong>Euri</strong><span>Jumps half as high again</span></button>
-  </div>
-  <button id="play" class="main">Start in the kitchen</button>
-  <dl>
-    <div><dt>← →</dt><dd>walk</dd></div>
-    <div><dt>Space</dt><dd>jump</dd></div>
-    <div><dt>X</dt><dd>pounce</dd></div>
-    <div><dt>↓</dt><dd>get down</dd></div>
-    <div><dt>↑</dt><dd>go through a door</dd></div>
-    <div><dt>C</dt><dd>switch cat</dd></div>
-    <div><dt>P</dt><dd>pause</dd></div>
-  </dl>
-</section>
+<dl id="keys" hidden>
+  <div><dt>← →</dt><dd>walk</dd></div>
+  <div><dt>Space</dt><dd>jump</dd></div>
+  <div><dt>X</dt><dd>pounce</dd></div>
+  <div><dt>↓</dt><dd>get down</dd></div>
+  <div><dt>↑</dt><dd>go through a door</dd></div>
+  <div id="swapKey" hidden><dt>C</dt><dd>switch cat</dd></div>
+  <div><dt>P</dt><dd>pause</dd></div>
+</dl>
 <section class="screen card" id="pause" hidden>
   <h2>Cat nap</h2>
-  <button id="resume" class="main">Keep going</button><button id="again">Back to the kitchen</button><button id="home">Title screen</button>
+  <button id="resume" class="main">Keep going</button><button id="again">Start again</button>
 </section>
 
+<button id="skip" hidden>Skip (Esc)</button>
 <div id="options"><button id="style">Cats: pixel</button><button id="mute">Sound on</button></div>
 <div id="touch" hidden>
   <div><button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button><button data-k="down" aria-label="Get down">▼</button><button data-k="up" id="up" aria-label="Go through the door" hidden>▲</button></div>
-  <div><button data-k="swap">Swap</button><button data-k="act">Pounce</button><button data-k="jump">Jump</button></div>
+  <div><button data-k="swap" id="swap" hidden>Swap</button><button data-k="act">Pounce</button><button data-k="jump">Jump</button></div>
 </div>
 <script type="module" src="src/main.js"></script>
 </body>

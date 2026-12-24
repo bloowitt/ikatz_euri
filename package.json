@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/house.test.js && node test/burner.test.js && node test/cats.test.js && node test/levels.test.js"
+    "test": "node test/house.test.js && node test/story.test.js && node test/burner.test.js && node test/cats.test.js && node test/levels.test.js"
   }
 }

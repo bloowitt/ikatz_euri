@@ -12,7 +12,7 @@ A side-scrolling platformer starring two cats, set in one connected house. No de
 | X or J | pounce |
 | ↓ or S | get down from a ledge |
 | ↑ or W | go through a door (jumps when there isn't one) |
-| C or K | switch cat |
+| C or K | switch cat (once Euri has been found) |
 | P / M | pause / sound |
 | V | switch between pixel and smooth cats |
 
@@ -25,6 +25,7 @@ Ikatz pounces further and holds what he catches for 5 seconds. Euri can't hold o
 as high. The numbers are in `CATS` in `src/sim.js`.
 
 - `src/house.js`: the map: rooms, connections, and where the furniture is. Start here to change a room.
+- `src/story.js`: the script: scenes as lists of steps, with what the cats think.
 - `src/rooms.js`: how walls, floors and furniture look.
 - `src/sim.js`: movement and rules, independent of the browser.
 - `src/pixelcats.js`: the pixel-art cats (colours are the `RAMPS` at the top). `src/cats.js`: the smooth ones.
