@@ -8,8 +8,14 @@ const RUN = 12, WAG = 8, TAU = Math.PI * 2;
 
 // Ramps run dark to light. The first tone doubles as the outline.
 export const ramp = s => s.split(' ').map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const HAM = {
+  meat: ramp('#7d2436 #a83a4d #cf5468 #e8707f #f28f9a #fab4b8'),
+  fat: ramp('#a8705f #d3a08c #efcbb6 #fbe5d6 #fff3ea #ffffff'),
+};
+const SWING = 0.13;             // carried ham is painted at steps of this angle
 const RAMPS = {
   ikatz: {
+    ...HAM,
     base: ramp('#050508 #0c0c11 #14141b #1e1e28 #2d2d3b #50506a'),
     soft: ramp('#07070b #101016 #191921 #252530 #363645 #59596f'),
     ear: ramp('#24161c #38232b #4e323b #64434d #7a5560 #8d6671'),
@@ -17,6 +23,7 @@ const RAMPS = {
     iris: ramp('#6d5a18 #a08a28 #cdb740 #ebd866 #f8ee9a #fffbd0'),
   },
   euri: {
+    ...HAM,
     base: ramp('#3b2d22 #634f3b #8a7458 #ab9574 #c6b18d #dfcfae'),
     soft: ramp('#6a5641 #a18c6e #cbb793 #e6d7ba #f4ead5 #fffaf0'),
     mark: ramp('#140e0b #211812 #30241c #423227 #574437 #705b4a'),
@@ -153,6 +160,21 @@ export class Painter {
     });
     if (o.face !== 'blink' || !o.flip) for (const [y0, x1, y1] of [[4.6, -5, 3.4], [6, -4.4, 6.8]]) // whiskers, one pixel wide
       for (let i = 0; i <= 14; i += 1) { const t = i / 14, u = (4.4 + (x1 - 4.4) * t) * g, w = (y0 + (y1 - y0) * t) * g * f, x = hx + u * nc - w * ns, y = hy + u * ns + w * nc, k = (Math.round(y / U) + OY) * GW + Math.round(x / U) + OX; if (i % 2 === 0 && this.mat[k]) this.set(k, T ? 'soft' : 'base', T ? 0.95 : 0.8); }
+    if (o.ham !== undefined) this.slice(hx + (9.5 * nc - 6 * ns) * g, hy + (9.5 * ns + 6 * nc) * g, o.ham * SWING);
+  }
+
+  // A slice of ham held in the teeth. It hangs from the mouth at (mx, my); a positive angle swings it back towards the chest.
+  slice(mx, my, angle) {
+    this.part++;
+    const s = Math.sin(angle), c = Math.cos(angle), L = 21;
+    this.each(mx - 24, my - 3, mx + 24, my + L + 2, (x, y, k) => {
+      const a = x - mx, b = y - my, u = b * c - a * s, v = a * c + b * s; // u: down the slice, v: across it
+      if (u < 0 || u > L || b < 0) return;
+      const w = Math.min(4.2 + u * 0.95, 8.8 * Math.sqrt(Math.max(0, 1 - ((u - 11) / 10.2) ** 2)) + (u < 5 ? 3 : 0)), n = v / w;
+      if (Math.abs(n) >= 1) return;
+      const rind = Math.abs(n) > 0.74 || u > L - 2.8, vein = Math.abs(v - 1.5 - Math.sin(u * 0.55) * 1.6) < 0.7 && u > 5 && u < 16;
+      this.set(k, rind || vein || Math.hypot(v + 3, u - 13) < 1.5 ? 'fat' : 'meat', lit(n * 0.8, (u - 10) / 22, Math.sqrt(1 - n * n * 0.7)) + (u < 3 ? -0.2 : 0));
+    });
   }
 
   finish() {
@@ -242,12 +264,12 @@ const POSES = {
 };
 
 const cache = new Map();
-function sprite(who, pose, frame, face) {
-  const key = `${who},${pose},${frame},${face}`;
+function sprite(who, pose, frame, face, ham) { // ham: undefined, or how far it swings, in steps
+  const key = `${who},${pose},${frame},${face},${ham}`;
   let cv = cache.get(key);
   if (!cv) {
     const P = new Painter(who);
-    POSES[pose](P, frame, { face });
+    POSES[pose](P, frame, { face, ham });
     cache.set(key, cv = P.finish());
   }
   return cv;
@@ -277,7 +299,7 @@ export function drawCat(c, who, a) {
       : a.pose === 'pounce' || a.pose === 'hurt' ? 0 : Math.floor(t * 3.2) % WAG;
   const sleepy = a.pose === 'flop' && Math.sin(t * 0.8) > 0;
   const face = a.pose === 'hurt' ? 'scared' : a.meow ? 'meow' : a.blink || sleepy ? 'blink' : 'open';
-  c.save(); c.scale(a.face, 1); blit(c, sprite(who, a.pose, frame, face)); c.restore();
+  c.save(); c.scale(a.face, 1); blit(c, sprite(who, a.pose, frame, face, a.carry ? Math.round((a.swing ?? 0) / SWING) : undefined)); c.restore();
 }
 
 export function drawHead(c, who, o = {}) {

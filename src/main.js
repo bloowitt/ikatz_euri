@@ -154,7 +154,7 @@ const nearKitchen = () => game.L.id === 'hallway' && Math.abs(feet(game.p).x - k
 function shutKitchen() { kitchenDoor.shut = true; meows = 0; play('slam'); if (!calm) shake = 5; }
 // The ending: Euri pounces on the ham, and both run off with a slice.
 const SLICES = [-34, 0, 34];
-function resetHam() { ham = { state: 'table', x: HAM.x, y: HAM.y, t: 0, taken: [] }; mateGoal = null; for (const w in anims) anims[w].carry = false; }
+function resetHam() { ham = { state: 'table', x: HAM.x, y: HAM.y, t: 0, taken: [] }; mateGoal = null; for (const w in anims) Object.assign(anims[w], { carry: false, swing: 0, swingV: 0 }); }
 function throwHam() {
   const p = game.p;
   Object.assign(ham, { state: 'fall', dir: p.face, vy: -300, x0: HAM.x });
@@ -172,7 +172,7 @@ function moveHam() {
 function endingCue(cue) {
   const mid = ham.x + 36, a = anims.ikatz;
   if (cue === 'fetch') mateGoal = { x: mid + 1.05 * T, v: Math.max(300, Math.abs(mid + 1.05 * T - a.x) / 0.8) };
-  if (cue === 'take') { ham.taken = [0, 2]; anims.ikatz.carry = anims.euri.carry = true; a.face = -1; play('treat'); }
+  if (cue === 'take') { ham.taken = [0, 2]; for (const w in anims) Object.assign(anims[w], { carry: true, swing: 0, swingV: 5 }); a.face = -1; play('treat'); }
   if (cue === 'flee') mateGoal = { x: -0.45 * T, v: 300 };
   if (cue === 'end') { scene = null; mode = 'end'; clearInput(); play('win'); show('theEnd'); }
 }
@@ -233,6 +233,10 @@ function animate(who, x, y, face, grounded, vy, dt, extra) {
   const moving = dx > 0.4 && dx < 60;
   a.phase += Math.min(dx, 14) * 0.062;
   a.idle = moving || !grounded ? 0 : a.idle + dt;
+  if (a.carry) { // the ham trails behind a running cat, bounces with each stride and swings on when he stops
+    const pull = Math.min(dx, 8) * 0.07 + (moving ? Math.sin(a.phase * 2) * 0.3 : 0);
+    a.swingV += ((pull - a.swing) * 130 - a.swingV * 5) * dt; a.swing = Math.max(-0.65, Math.min(0.9, a.swing + a.swingV * dt));
+  }
   Object.assign(a, { x, y, face, vy, t: clock + (who === 'euri' ? 1.7 : 0) });
   a.blink = (a.t % 3.7) < 0.13; a.meow = meowT[who] > 0;
   if (a.drop >= 0) {
@@ -393,7 +397,7 @@ function drawWorld() {
       if (poof > 0) { const k = 1 + Math.sin((poof / 0.25) * Math.PI) * 0.18; c.scale(k, k); }
     }
     if (a.pose !== 'air' && a.pose !== 'drop' && a.pose !== 'pounce') art.disc(c, 0, 0, 27, 'rgba(50,30,20,.2)', 4);
-    drawCat(c, who, a); if (a.carry) mouthful(a); c.restore();
+    drawCat(c, who, a); c.restore();
   }
   if (p.held >= 0) { // the catch, and how long he can hang on
     const e = game.ents[p.held], k = p.holdT / CATS[p.cat].hold, x = p.x + p.w / 2 - 25, y = p.y - 42;
@@ -418,10 +422,9 @@ function drawWorld() {
   if (L.exits.right && mid > L.w - 3 * T) sign(`${HOUSE[L.exits.right].name} →`, L.w - 1.4 * T, -3.4 * T);
   c.restore();
 }
-function mouthful(a) { drawSlice(c, a.face * (a.pose === 'sit' ? 25 : 42), -35, a.face * 0.35, 0.8); } // a slice of ham in his teeth
 function drawEnd() { // two happy cats in the dark
   c.save(); c.globalAlpha = dark; c.translate(W / 2, H * 0.86);
-  for (const [who, face] of [['euri', 1], ['ikatz', -1]]) { const a = { pose: 'sit', face, t: performance.now() / 1000, blink: performance.now() % 3700 < 130 }; c.save(); c.translate(face * -62, 0); c.scale(1.5, 1.5); drawCat(c, who, a); mouthful(a); c.restore(); }
+  for (const [who, face] of [['euri', 1], ['ikatz', -1]]) { const a = { pose: 'sit', face, t: performance.now() / 1000, blink: performance.now() % 3700 < 130, carry: true, swing: Math.sin(performance.now() / 700 + face) * 0.16 }; c.save(); c.translate(face * -62, 0); c.scale(1.5, 1.5); drawCat(c, who, a); c.restore(); }
   c.restore();
 }
 function drawScene(p) { // marks and thoughts over the cat's head
