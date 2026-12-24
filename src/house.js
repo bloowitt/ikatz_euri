@@ -1,0 +1,145 @@
+// The house: one connected map. Units are tiles; `h` is height above the floor.
+//
+//   entrance hall <-> hallway <-> living room <-> balcony
+//                       |  doors: toilet, bureau, bedroom, kitchen
+import { T } from './levels.js';
+
+export const CEILING = 8.7, DOOR_H = 5.6, DOOR_W = 2.8;
+export const START = { room: 'kitchen', x: 22 };
+
+// exits: walk off that side of the room. doors: press up in front of them.
+function room(id, name, width, { left, right, doors = [] }, furnish) {
+  const R = {
+    id, name, w: width * T, length: width * T, start: 1, killH: -4,
+    exits: { left, right }, doors: doors.map(([to, x]) => ({ to, x: x * T })),
+    solids: [], decor: [], front: [], ents: [], treats: [], cans: [], pits: [], hints: [],
+  };
+  const add = (style, x, w, top, height, solid) => R.solids.push({ style, x: x * T, y: -top * T, w: w * T, h: height * T, solid, legs: 0 });
+  add('shell', -3, width + 6, 0, 8, true);
+  add('shell', -3, width + 6, CEILING + 3, 3, true);
+  for (const [exit, x] of [[left, -1], [right, width]]) {
+    if (exit) { add('shell', x, 1, CEILING, CEILING - DOOR_H, true); add('shell', x < 0 ? -3 : width + 1, 2, CEILING, CEILING, true); }
+    else add('shell', x < 0 ? -3 : width, 3, CEILING, CEILING, true);
+  }
+  furnish({
+    // Something to look at.
+    put: (type, x, h = 0, o = {}) => R.decor.push({ type, x: x * T, y: -h * T, ...o, ...(o.w ? { w: o.w * T } : {}) }),
+    front: (type, x, h = 0, o = {}) => R.front.push({ type, x: x * T, y: -h * T, ...o, ...(o.w ? { w: o.w * T } : {}) }),
+    // A ledge: jump up through it, stand on it, press down to leave it. Style draws it; 'none' is invisible.
+    ledge: (x, w, h, style = 'none') => add(style, x, w, h, 0.3, false),
+    // Furniture drawn from its top down to the floor. Cats walk past in front of it.
+    piece: (style, x, w, h) => add(style, x, w, h, h, false),
+  });
+  return R;
+}
+
+export const HOUSE = Object.fromEntries([
+  room('hallway', 'Hallway', 24, { left: 'entrance', right: 'living', doors: [['toilet', 3.6], ['bureau', 9.2], ['bedroom', 14.8], ['kitchen', 20.4]] }, b => {
+    b.put('runner', 1.5, 0, { w: 21 });
+    b.put('shoeCabinet', 5.4); b.ledge(5.4, 2, 1.7);
+    b.put('picture', 11, 3.7);
+    b.put('stool', 16.7); b.ledge(16.7, 1.8, 1.3);
+    b.put('picture', 16.7, 3.9);
+    for (const x of [6.4, 12, 17.6]) b.put('ceilingLamp', x, CEILING);
+  }),
+
+  room('entrance', 'Entrance hall', 12, { right: 'hallway' }, b => {
+    b.put('frontDoor', 0.4, 0); b.put('doormat', 0.3, 0);
+    b.put('umbrellas', 3.3, 0);
+    b.put('mirror', 4.8, 3.1);
+    b.put('console', 4.3, 0); b.ledge(4.3, 2.7, 2);
+    b.put('coats', 7.6, 5.2);
+    b.put('ceilingLamp', 5.7, CEILING);
+  }),
+
+  room('living', 'Living room', 40, { left: 'hallway', right: 'balcony' }, b => {
+    b.put('radiator', 0.4);
+    b.piece('bookcase', 2.4, 2.4, 4.4);
+    b.put('stool', 5.1, 0, { tall: 86 }); b.ledge(5.1, 1.8, 1.8);
+    b.put('tv', 7.4); b.ledge(7.4, 5, 1.6);
+    b.put('rug', 13, 0, { w: 6 });
+    b.ledge(14.4, 3.4, 1.3, 'table');
+    b.put('picture', 15.3, 4);
+    b.put('lamp', 19.2);
+    b.put('sofa', 21.2, 0, { w: 7 }); b.ledge(21.5, 6.4, 1.1); b.ledge(21.2, 7, 2.3);
+    b.ledge(22.6, 4.4, 4.8, 'shelf'); b.put('books', 23, 4.8);
+    b.put('plant', 29.4);
+    b.put('post', 33, 0, { h: 6 * T });
+    [6, 4.5, 3, 1.5].forEach((h, i) => b.ledge(32.8 - (i % 2), 2, h, 'carpet'));
+    b.put('window', 35.6, 5);
+  }),
+
+  room('balcony', 'Balcony', 30, { left: 'living' }, b => {
+    b.put('wallLamp', 3, 5); b.put('plant', 5.8);
+    b.put('shutters', 9.9, 5.9);
+    b.put('bench', 8.4, 0, { w: 5.4 }); b.ledge(8.4, 5.4, 1.4);
+    b.put('clothes', 16.4, CEILING, { w: 9 }); b.ledge(16.4, 9, 4.7);
+    b.put('acUnit', 26.4); b.ledge(26.4, 2.8, 2.1);
+    b.front('railing', 0, 0, { w: 30 });
+  }),
+
+  room('toilet', 'Toilet', 15, { doors: [['hallway', 2.2]] }, b => {
+    b.put('litterBox', 4.6); b.ledge(4.8, 2, 2.2);
+    b.put('wc', 7.5); b.ledge(7.5, 1.2, 1.25); b.ledge(8.5, 0.9, 2.3);
+    b.put('bathMirror', 9.95, 3.4);
+    b.put('basin', 9.8); b.ledge(9.8, 2, 2.2);
+    b.put('shower', 12.1); b.put('towel', 7.3, 4.6);
+  }),
+
+  room('kitchen', 'Kitchen', 34, { left: 'hallway' }, b => {
+    b.put('bins', 2.2); b.ledge(2.2, 1.5, 3.4);
+    b.put('window', 5.4, 5.7);
+    b.piece('counter', 4.6, 10, 2.4);
+    b.put('sink', 6.3, 2.4); b.put('jug', 8.9, 2.4); b.put('hob', 10, 2.4); b.put('bottle', 12.4, 2.4); b.put('bread', 13, 2.4);
+    b.put('hood', 9.9, 5);
+    b.piece('fridge', 15, 2.2, 4.6);
+    b.ledge(11.9, 2.8, 7, 'cupboard');
+    b.piece('washer', 19, 2, 2);
+    b.ledge(18.5, 3, 4.2, 'shelf'); b.put('detergent', 18.9, 4.2);
+    b.ledge(18.5, 3, 6, 'shelf'); b.put('jars', 18.9, 6);
+    b.put('window', 25.4, 5.6);
+    b.put('chair', 23.2); b.ledge(23.2, 1.2, 1.35);
+    b.put('chair', 30.8, 0, { flip: true }); b.ledge(29.6, 1.2, 1.35);
+    b.ledge(24.6, 4.8, 2.4, 'table'); b.put('fruit', 26.4, 2.4);
+    b.put('pendant', 30.2, CEILING);
+    b.put('bowls', 31.6);
+  }),
+
+  room('bedroom', 'Bedroom', 20, { left: 'hallway' }, b => {
+    b.piece('wardrobe', 2, 3.4, 5.3);
+    b.ledge(5.8, 1.7, 3.6, 'shelf'); b.put('books', 5.9, 3.6, { n: 5 });
+    b.put('window', 9.2, 5.5);
+    b.put('rug', 7, 0, { w: 9 });
+    b.put('bed', 7.8, 0, { w: 7.2, look: 'double' }); b.ledge(7.8, 7, 1.6);
+    b.put('nightstand', 15.4); b.ledge(15.4, 1.4, 1.6);
+    b.put('drawers', 17.2); b.ledge(17.2, 2.4, 2.4);
+    b.put('picture', 17.4, 4);
+  }),
+
+  room('bureau', 'Bureau', 18, { left: 'hallway' }, b => {
+    b.ledge(2.6, 3.8, 4.8, 'shelf'); b.put('books', 2.8, 4.8);
+    b.put('desk', 2.4); b.ledge(2.4, 4.6, 2.3);
+    b.put('officeChair', 6.9); b.ledge(6.9, 1.4, 1.3);
+    b.put('window', 10.2, 5.3);
+    b.put('bed', 9, 0, { w: 6, look: 'single' }); b.ledge(9, 5.8, 1.5);
+    b.piece('bookcase', 15.5, 2, 4.2);
+  }),
+].map(R => [R.id, R]));
+
+// The way out within reach, if any: side exits trigger by walking, doors only when `up` is pressed.
+export function doorHere(R, p) {
+  if (!p.grounded || Math.abs(p.y + p.h) > 2) return undefined;
+  return R.doors.find(d => Math.abs(p.x + p.w / 2 - d.x) < 0.95 * T);
+}
+export function wayOut(R, p, up) {
+  const mid = p.x + p.w / 2;
+  if (R.exits.left && mid < -0.2 * T) return R.exits.left;
+  if (R.exits.right && mid > R.w + 0.2 * T) return R.exits.right;
+  return up ? doorHere(R, p)?.to : undefined;
+}
+// Where you appear in room R when you come from room `from`.
+export function arrival(R, from, width) {
+  if (R.exits.left === from) return { x: 0.5 * T, face: 1 };
+  if (R.exits.right === from) return { x: R.w - 0.5 * T - width, face: -1 };
+  return { x: R.doors.find(d => d.to === from).x - width / 2 };
+}
