@@ -8,27 +8,33 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="game" aria-label="Ikatz and Euri, a platform game"></canvas>
+<canvas id="game" aria-label="Ikatz and Euri, a platform game" data-label="about"></canvas>
 
 <dl id="keys" hidden>
-  <div><dt>← →</dt><dd>walk</dd></div>
-  <div><dt>Space</dt><dd>jump</dd></div>
-  <div><dt>X</dt><dd>pounce</dd></div>
-  <div><dt>↓</dt><dd>get down</dd></div>
-  <div><dt>↑</dt><dd>go through a door</dd></div>
-  <div id="swapKey" hidden><dt>C</dt><dd>switch cat</dd></div>
-  <div><dt>P</dt><dd>pause</dd></div>
+  <div><dt>← →</dt><dd data-t="walk">walk</dd></div>
+  <div><dt data-t="space">Space</dt><dd data-t="jump">jump</dd></div>
+  <div><dt>X</dt><dd data-t="pounce">pounce</dd></div>
+  <div><dt>↓</dt><dd data-t="getDown">get down</dd></div>
+  <div><dt>↑</dt><dd data-t="useDoor">go through a door</dd></div>
+  <div><dt>M</dt><dd data-t="meow">meow</dd></div>
+  <div id="swapKey" hidden><dt>C</dt><dd data-t="switchCat">switch cat</dd></div>
+  <div><dt>P</dt><dd data-t="pause">pause</dd></div>
 </dl>
 <section class="screen card" id="pause" hidden>
-  <h2>Cat nap</h2>
-  <button id="resume" class="main">Keep going</button><button id="again">Start again</button>
+  <h2 data-t="catNap">Cat nap</h2>
+  <button id="resume" class="main" data-t="resume">Keep going</button><button id="again" data-t="again">Start again</button>
 </section>
 
-<button id="skip" hidden>Skip (Esc)</button>
-<div id="options"><button id="style">Cats: pixel</button><button id="mute">Sound on</button></div>
+<section class="screen card" id="theEnd" hidden>
+  <h2 data-t="theEnd">The end</h2>
+  <button id="replay" class="main" data-t="again">Start again</button>
+</section>
+
+<button id="skip" hidden><span data-t="skip">Skip</span> (Esc)</button>
+<div id="options"><select id="lang" aria-label="Language" data-label="language"></select><button id="music">Music on</button><button id="fx">FX on</button></div>
 <div id="touch" hidden>
-  <div><button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button><button data-k="down" aria-label="Get down">▼</button><button data-k="up" id="up" aria-label="Go through the door" hidden>▲</button></div>
-  <div><button data-k="swap" id="swap" hidden>Swap</button><button data-k="act">Pounce</button><button data-k="jump">Jump</button></div>
+  <div><button data-k="left" aria-label="Left" data-label="left">◀</button><button data-k="right" aria-label="Right" data-label="right">▶</button><button data-k="down" aria-label="Get down" data-label="getDown">▼</button><button data-k="up" id="up" aria-label="Go through a door" data-label="useDoor" hidden>▲</button></div>
+  <div><button data-k="swap" id="swap" hidden data-t="swapButton">Swap</button><button data-k="meow" data-t="meowButton">Meow</button><button data-k="act" data-t="pounceButton">Pounce</button><button data-k="jump" data-t="jumpButton">Jump</button></div>
 </div>
 <script type="module" src="src/main.js"></script>
 </body>

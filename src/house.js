@@ -4,15 +4,16 @@
 //                       |               |  sliding door: balcony
 //                       |  doors: toilet, bureau, bedroom, kitchen
 import { T } from './levels.js';
+import { t } from './lang.js';
 
 export const CEILING = 8.7, DOOR_H = 5.6, DOOR_W = 2.8;
 export const START = { room: 'kitchen', x: 12.4 };
 
 // exits: walk off that side of the room.
 // doors: press up in front of them. `turn` is the way you face when you come through.
-function room(id, name, width, { left, right, doors = [] }, furnish) {
+function room(id, width, { left, right, doors = [] }, furnish) {
   const R = {
-    id, name, w: width * T, length: width * T, start: 1, killH: -4,
+    id, get name() { return t(id); }, w: width * T, length: width * T, start: 1, killH: -4,
     exits: { left, right }, doors: doors.map(([to, x, o]) => ({ to, x: x * T, slide: 0, ...o })),
     solids: [], decor: [], front: [], ents: [], treats: [], cans: [], pits: [], hints: [],
   };
@@ -35,11 +36,15 @@ function room(id, name, width, { left, right, doors = [] }, furnish) {
   return R;
 }
 
-// Where Euri is shut in: a box in the entrance hall, on top of the shoe rack.
+// Where Euri is locked in: a box in the entrance hall, on top of the shoe rack until Ikatz knocks it off.
 export const CARRIER = { room: 'entrance', x: 4.6 * T, y: -2.9 * T, w: 2.5 * T, h: 1.8 * T };
+// Its key: on top of the wardrobe. To hide it elsewhere, change the room, x and height.
+export const KEY = { room: 'bedroom', x: 3.7 * T, y: -5.3 * T };
+// The plate of ham on the kitchen table.
+export const HAM = { room: 'kitchen', x: 16.7 * T, y: -3.9 * T, w: 72, h: 30 };
 
 export const HOUSE = Object.fromEntries([
-  room('hallway', 'Hallway', 24, { left: 'entrance', right: 'living', doors: [['toilet', 3.6], ['bureau', 9.2], ['bedroom', 14.8], ['kitchen', 20.4]] }, b => {
+  room('hallway', 24, { left: 'entrance', right: 'living', doors: [['toilet', 3.6], ['bureau', 9.2], ['bedroom', 14.8], ['kitchen', 20.4]] }, b => {
     b.put('runner', 1.5, 0, { w: 21 });
     b.put('shoeCabinet', 5.4); b.ledge(5.4, 2, 1.7);
     b.put('picture', 11, 3.7);
@@ -48,16 +53,16 @@ export const HOUSE = Object.fromEntries([
     for (const x of [6.4, 12, 17.6]) b.put('ceilingLamp', x, CEILING);
   }),
 
-  room('entrance', 'Entrance hall', 12, { right: 'hallway' }, b => {
+  room('entrance', 12, { right: 'hallway' }, b => {
     b.put('frontDoor', 0.4, 0); b.put('doormat', 0.3, 0);
     b.put('umbrellas', 3.3, 0);
     b.put('mirror', 4.8, 3.1);
-    b.put('shoeRack', 4.3); b.ledge(4.3, 3.1, 1.1); b.ledge(4.6, 2.5, 2.9); // the carrier stands on the rack
+    b.put('shoeRack', 4.3); b.ledge(4.3, 3.1, 1.1); // the carrier stands on it
     b.put('coats', 7.6, 5.2);
     b.put('ceilingLamp', 5.7, CEILING);
   }),
 
-  room('living', 'Living room', 40, { left: 'hallway', doors: [['balcony', 37.3, { look: 'sliding', turn: -1 }]] }, b => {
+  room('living', 40, { left: 'hallway', doors: [['balcony', 37.3, { look: 'sliding', turn: -1 }]] }, b => {
     b.put('radiator', 0.4);
     b.piece('bookcase', 2.4, 2.4, 4.4);
     b.put('stool', 5.1, 0, { tall: 86 }); b.ledge(5.1, 1.8, 1.8);
@@ -74,7 +79,7 @@ export const HOUSE = Object.fromEntries([
   }),
 
   // Runs right to left from the sliding door.
-  room('balcony', 'Balcony', 30, { doors: [['living', 27.3, { look: 'sliding', turn: -1 }]] }, b => {
+  room('balcony', 30, { doors: [['living', 27.3, { look: 'sliding', turn: -1 }]] }, b => {
     b.put('acUnit', 0.8); b.ledge(0.8, 2.8, 2.1);
     b.put('clothes', 4.6, CEILING, { w: 9 }); b.ledge(4.6, 9, 4.7);
     b.put('shutters', 17.6, 5.9);
@@ -83,7 +88,7 @@ export const HOUSE = Object.fromEntries([
     b.front('railing', 0, 0, { w: 30 });
   }),
 
-  room('toilet', 'Toilet', 15, { doors: [['hallway', 2.2]] }, b => {
+  room('toilet', 15, { doors: [['hallway', 2.2]] }, b => {
     b.put('litterBox', 4.6); b.ledge(4.8, 2, 2.2);
     b.put('wc', 7.5); b.ledge(7.5, 1.2, 1.25); b.ledge(8.5, 0.9, 2.3);
     b.put('bathMirror', 9.95, 3.4);
@@ -92,19 +97,19 @@ export const HOUSE = Object.fromEntries([
   }),
 
   // Everything here is too high for Ikatz (he reaches 2.85); Euri (4.27) can get to the ham.
-  room('kitchen', 'Kitchen', 31, { left: 'hallway' }, b => {
+  room('kitchen', 31, { left: 'hallway' }, b => {
     b.piece('fridge', 3, 2.6, 5.5);
     b.put('hood', 6.75, 6.2);
     b.put('stove', 6.5); b.ledge(6.5, 2.6, 3.8); b.put('cook', 7.2);
     b.put('cupboard', 9.9); b.ledge(9.9, 3.2, 5.5);
     b.put('window', 18.4, 7.6);
-    b.ledge(16.2, 6, 3.9, 'table'); b.put('ham', 16.7, 3.9);
+    b.ledge(16.2, 6, 3.9, 'table'); // the ham is on it
     b.put('washer', 25.4); b.ledge(25.4, 2.6, 3.7);
     b.ledge(24.9, 3.6, 5.6, 'shelf'); b.put('detergent', 25.3, 5.6);
     b.ledge(24.9, 3.6, 7.2, 'shelf'); b.put('jars', 25.3, 7.2);
   }),
 
-  room('bedroom', 'Bedroom', 20, { left: 'hallway' }, b => {
+  room('bedroom', 20, { left: 'hallway' }, b => {
     b.piece('wardrobe', 2, 3.4, 5.3);
     b.ledge(5.8, 1.7, 3.6, 'shelf'); b.put('books', 5.9, 3.6, { n: 5 });
     b.put('window', 9.2, 5.5);
@@ -115,7 +120,7 @@ export const HOUSE = Object.fromEntries([
     b.put('picture', 17.4, 4);
   }),
 
-  room('bureau', 'Bureau', 18, { left: 'hallway' }, b => {
+  room('bureau', 18, { left: 'hallway' }, b => {
     b.ledge(2.6, 3.8, 4.8, 'shelf'); b.put('books', 2.8, 4.8);
     b.put('desk', 2.4); b.ledge(2.4, 4.6, 2.3);
     b.put('officeChair', 6.9); b.ledge(6.9, 1.4, 1.3);

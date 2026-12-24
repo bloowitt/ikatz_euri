@@ -133,6 +133,28 @@ export function drawRoom(c, R, HOUSE) {
   for (const s of R.solids) if (s.style !== 'shell') art.solid(c, s, 'living');
   for (const d of R.decor) if (!BEHIND.has(d.type)) piece(c, d);
 }
+// The ham. A slice is drawn about its middle; the plate's x, y is its left end on the table.
+export function drawSlice(c, x, y, turn = 0, size = 1) {
+  c.save(); c.translate(x, y); c.rotate(turn); c.scale(size, size);
+  disc(c, 0, 0, 20, '#fbe9dc', 9); disc(c, 0, 0.5, 17, '#e8697a', 7); disc(c, -3, -1.5, 9, '#f08c98', 3); disc(c, 7, 1, 2.6, '#fbe9dc', 2); c.restore();
+}
+export function drawPlate(c, x, y, turn = 0) {
+  c.save(); c.translate(x + 36, y); c.rotate(turn); c.translate(-36, 0);
+  disc(c, 36, -4, 40, '#dfe6ea', 7); disc(c, 36, -7, 40, '#ffffff', 7); disc(c, 36, -8, 30, '#edf2f4', 5);
+  drawSlice(c, 18, -13, -0.25); drawSlice(c, 52, -13, 0.25); drawSlice(c, 35, -18);
+  if (!turn) { const k = (clockNow * 0.7) % 1, a = Math.sin(k * Math.PI); c.globalAlpha = a; c.translate(56, -27); c.rotate(k * 2); for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); poly(c, '#fff6c9', -2, 0, 2, 0, 0, -10 * a); } }
+  c.restore();
+}
+export function drawShards(c, x) { // what is left of the plate
+  for (const [dx, w, r] of [[-52, 15, 0.2], [-14, 11, -0.3], [17, 13, 0.4], [50, 16, -0.2]]) { c.save(); c.translate(x + dx, -3); c.rotate(r); poly(c, '#dfe6ea', -w / 2, 3, w / 2, 3, w / 4, -5); poly(c, '#ffffff', -w / 2, 2, w / 3, 1, w / 4, -5); c.restore(); }
+}
+// The carrier's key, with a red tag like the carrier's lock. x, y is the middle.
+export function drawKey(c, x, y, size = 1) {
+  c.save(); c.translate(x, y); c.scale(size, size); c.lineCap = 'round';
+  for (const [col, lw] of [['#7a5512', 7], ['#f2c14a', 4]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(-9, 0, 6, 0, 7); c.moveTo(-3, 0); c.lineTo(15, 0); c.moveTo(9, 0); c.lineTo(9, 5); c.moveTo(15, 0); c.lineTo(15, 6); c.stroke(); }
+  c.strokeStyle = '#7a5512'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-14, 3); c.lineTo(-17, 8); c.stroke(); box(c, -23, 7, 10, 13, 3, '#c23b32'); disc(c, -18, 10, 1.6, '#fffaee');
+  c.restore();
+}
 // The cat carrier. inside() draws whoever is in it, behind the bars; shake rattles it.
 export function drawCarrier(c, { x, y, w, h }, open, shake, inside) {
   c.save(); c.translate(x + w / 2, y + h); c.rotate(shake * 0.03); c.translate(-w / 2, -h);
@@ -213,11 +235,6 @@ const THINGS = {
   bathMirror(c) { box(c, -4, -118, 90, 122, 6, '#e9efec'); box(c, 2, -112, 78, 110, 4, '#bcd9d6'); poly(c, 'rgba(255,255,255,.45)', 20, -112, 46, -112, 18, -2, 2, -2, 2, -40); box(c, 14, -134, 54, 10, 5, '#fff7d6'); },
   shower(c) { const w = 2.7 * T, h = 6.4 * T; rect(c, 0, -h, w, h, 'rgba(225,244,240,.30)'); rect(c, w - 26, -h + 30, 5, h * 0.62, '#dfe5e6'); box(c, w - 62, -h + 26, 42, 7, 3, '#dfe5e6'); for (let i = 0; i < 5; i++) rect(c, w - 60 + i * 8, -h + 36, 2, 9, 'rgba(255,255,255,.7)'); disc(c, w - 23, -h * 0.42, 7, '#dfe5e6'); poly(c, 'rgba(255,255,255,.35)', 26, -h + 8, 50, -h + 8, 22, -16, 8, -16, 8, -h * 0.4); for (const x of [0, w / 2, w - 5]) rect(c, x, -h, 5, h, '#f3f6f5'); rect(c, 0, -h, w, 7, '#f3f6f5'); box(c, w / 2 - 12, -h * 0.5, 5, 40, 2, '#aeb7bb'); box(c, -4, -15, w + 8, 15, 4, '#ffffff'); },
   // --- kitchen
-  ham(c) { // the plate everybody wants
-    disc(c, 36, -4, 40, '#dfe6ea', 7); disc(c, 36, -7, 40, '#ffffff', 7); disc(c, 36, -8, 30, '#edf2f4', 5);
-    for (const [x, y, r] of [[18, -13, -0.25], [52, -13, 0.25], [35, -18, 0]]) { c.save(); c.translate(x, y); c.rotate(r); disc(c, 0, 0, 20, '#fbe9dc', 9); disc(c, 0, 0.5, 17, '#e8697a', 7); disc(c, -3, -1.5, 9, '#f08c98', 3); disc(c, 7, 1, 2.6, '#fbe9dc', 2); c.restore(); }
-    const k = (clockNow * 0.7) % 1, a = Math.sin(k * Math.PI); c.save(); c.globalAlpha = a; c.translate(56, -27); c.rotate(k * 2); for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); poly(c, '#fff6c9', -2, 0, 2, 0, 0, -10 * a); } c.restore();
-  },
   stove(c) {
     box(c, 0, -178, 125, 178, 5, '#e9ecec'); box(c, -2, -183, 129, 10, 3, '#24262b'); rect(c, 0, -172, 125, 30, '#d4d9da');
     for (let i = 0; i < 5; i++) { disc(c, 17 + i * 23, -157, 7, '#3b3f45'); rect(c, 16 + i * 23, -163, 2, 6, '#fff'); }

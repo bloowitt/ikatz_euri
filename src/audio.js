@@ -1,17 +1,14 @@
 // All sound is synthesised, so there are no audio files to load.
-let ac, out, muted = false, timer, beat = 0;
+let ac, out, timer, beat = 0;
+let on = { music: true, fx: true }; // fx: everything but the music, meows included
 
 export function unlock() {
   if (ac) { ac.resume(); return; }
   try { ac = new AudioContext(); } catch { return; }
-  out = ac.createGain(); out.gain.value = muted ? 0 : 0.5; out.connect(ac.destination);
+  out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
   timer = setInterval(music, 230);
 }
-export function toggleMute() {
-  muted = !muted;
-  if (out) out.gain.value = muted ? 0 : 0.5;
-  return muted;
-}
+export function setSound(choices) { on = { ...on, ...choices }; }
 
 function tone(f0, f1, dur, type = 'sine', vol = 0.2, delay = 0) {
   if (!ac || ac.state !== 'running') return;
@@ -34,6 +31,7 @@ function meow(base) {
 }
 
 export function play(type, cat) {
+  if (!on.fx) return;
   switch (type) {
     case 'jump': return tone(300, 560, 0.13, 'triangle', 0.16);
     case 'door': noise(0.07, 700, 0.25); return tone(150, 95, 0.16, 'triangle', 0.2);
@@ -61,7 +59,7 @@ export function play(type, cat) {
 // A quiet, wandering tune over four chords.
 const CHORDS = [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]];
 function music() {
-  if (document.hidden || muted) return;
+  if (!on.music || document.hidden) return;
   const ch = CHORDS[Math.floor(beat / 16) % 4], hz = n => 196 * 2 ** (n / 12);
   if (beat % 8 === 0) tone(hz(ch[0] - 12), hz(ch[0] - 12), 0.9, 'sine', 0.1);
   if (beat % 2 === 0 || Math.random() < 0.25) {

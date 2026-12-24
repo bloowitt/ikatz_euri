@@ -4,9 +4,9 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #dcc9a3; overscroll-behavior: none; }
 #game { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
 .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; overflow: auto; }
-button { font: inherit; font-weight: 700; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 11px 20px; cursor: pointer; }
+button, select { font: inherit; font-weight: 700; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 11px 20px; cursor: pointer; }
 button:hover:not(:disabled) { background: #ffe9b0; }
-button:focus-visible { outline: 3px solid var(--brick); outline-offset: 3px; }
+button:focus-visible, select:focus-visible { outline: 3px solid var(--brick); outline-offset: 3px; }
 button:disabled { opacity: .55; cursor: default; }
 #keys { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); width: max-content; max-width: 92vw; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 0; padding: 10px 18px; border-radius: 14px; background: rgba(255, 250, 238, .94); font-size: 15px; }
 dl div { display: flex; gap: 7px; align-items: center; }
@@ -16,17 +16,23 @@ dd { margin: 0; }
 .card h2 { font-size: clamp(30px, 5vw, 52px); margin: 0; letter-spacing: -.02em; text-wrap: balance; }
 .card p { margin: 0 0 8px; font-size: 18px; }
 .card button { min-width: 210px; }
-#options { position: fixed; right: 14px; bottom: 14px; display: flex; gap: 8px; }
-#options button { padding: 6px 12px; font-size: 13px; border-width: 1px; opacity: .85; }
+#options { position: fixed; right: 14px; bottom: 14px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(100vw - 28px); }
+#options button, #options select { padding: 6px 12px; font-size: 13px; border-width: 1px; opacity: .85; }
+#options select { max-width: 150px; text-overflow: ellipsis; }
 #touch { display: none; }
 @media (pointer: coarse) {
-  #touch { position: fixed; inset: auto 0 0; display: flex; justify-content: space-between; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); pointer-events: none; }
+  #touch { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap-reverse; gap: 10px; justify-content: space-between; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); pointer-events: none; }
+  #touch div:last-child { margin-left: auto; }
   #touch div { display: flex; gap: 10px; align-items: flex-end; }
   #touch button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; min-width: 62px; height: 62px; padding: 0 10px; opacity: .78; }
-  #options { bottom: auto; top: 72px; }
+  #options { bottom: auto; top: calc(13dvh + 6px); } /* clear of the name of the room */
   #keys { display: none; }
 }
 @media (max-height: 480px) {
   #options { top: auto; bottom: 14px; right: 50%; transform: translateX(50%); }
 }
+@media (max-height: 480px) and (pointer: coarse) {
+  #options { top: 10px; bottom: auto; right: 14px; transform: none; }
+}
 #skip { position: fixed; left: 14px; bottom: 14px; padding: 6px 12px; font-size: 13px; border-width: 1px; opacity: .85; }
+#theEnd { background: none; justify-content: flex-start; padding-top: 18vh; }
